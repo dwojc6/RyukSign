@@ -95,8 +95,8 @@ struct SettingsView: View {
                     } label: {
                         Label(.localized("Tweaks"), systemImage: "wrench.and.screwdriver")
                     }
-                    NavigationLink(destination: ArchiveView()) {
-                        Label(.localized("Archive & Compression"), systemImage: "archivebox")
+                    NavigationLink(destination: FilesCompressionView()) {
+                        Label(.localized("Files & Compression"), systemImage: "archivebox")
                     }
                     NavigationLink(destination: InstallationView()) {
                         Label(.localized("Installation"), systemImage: "arrow.down.app")
@@ -114,6 +114,9 @@ struct SettingsView: View {
                 _directories()
 
                 Section {
+                    NavigationLink(destination: StorageView()) {
+                        Label(.localized("Storage"), systemImage: "internaldrive")
+                    }
                     NavigationLink(destination: BackupView()) {
                         Label(.localized("Backup & Restore"), systemImage: "arrow.triangle.2.circlepath")
                     }
@@ -121,7 +124,7 @@ struct SettingsView: View {
                         Label(.localized("Reset"), systemImage: "trash")
                     }
                 } footer: {
-                    Text(.localized("Reset the applications sources, certificates, apps, and general contents."))
+                    Text(.localized("Check what is using space, back up your setup, or reset the app."))
                 }
             }
         }

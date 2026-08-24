@@ -17,9 +17,7 @@ enum FileLogger {
 
 	/// `Documents/Logs/ryuksign.log`
 	static var logFileURL: URL {
-		_fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
-			.appendingPathComponent("Logs", isDirectory: true)
-			.appendingPathComponent("ryuksign.log")
+		_fm.logs.appendingPathComponent("ryuksign.log")
 	}
 
 	private static var _rotatedFileURL: URL {
@@ -27,7 +25,7 @@ enum FileLogger {
 	}
 
 	static func log(_ message: String, category: String = "general") {
-		Logger.misc.info("[\(category, privacy: .public)] \(message)")
+		Logger.misc.info("[\(category, privacy: .public)] \(message, privacy: .public)")
 		let line = "\(_timestamp()) [\(category)] \(message)\n"
 		_queue.async {
 			let url = logFileURL

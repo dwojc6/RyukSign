@@ -29,16 +29,6 @@ final class TweakManager: ObservableObject {
 		self.folders = []
 		_load()
 		_loadFolders()
-		_purgeExportTemp()
-	}
-
-	/// Remove leftover export/extract scratch dirs from previous sessions.
-	private func _purgeExportTemp() {
-		let prefixes = ["TweakExport_", "TweakFolderExport_", "FeatherTweakExtract_", "FeatherZipExtract_"]
-		guard let items = try? _fm.contentsOfDirectory(at: _fm.temporaryDirectory, includingPropertiesForKeys: nil) else { return }
-		for item in items where prefixes.contains(where: { item.lastPathComponent.hasPrefix($0) }) {
-			try? _fm.removeItem(at: item)
-		}
 	}
 
 	// MARK: Persistence
@@ -275,7 +265,9 @@ final class TweakManager: ObservableObject {
 	}
 
 	/// Adds only tweaks/folders whose id isn't already present; existing ones are untouched.
-	func mergeFromBackup(tweaksDir: URL) {
+	@discardableResult
+	func mergeFromBackup(tweaksDir: URL) -> Int {
+		var added = 0
 		if let data = try? Data(contentsOf: tweaksDir.appendingPathComponent("library.json")) {
 			let incoming = TweakManager.decodeLenientArray(ManagedTweak.self, from: data)
 			let existing = Set(tweaks.map { $0.id })
@@ -288,6 +280,7 @@ final class TweakManager: ObservableObject {
 				}
 				guard _fm.fileExists(atPath: dst.path) else { continue }
 				tweaks.append(tweak)
+				added += 1
 			}
 			_save()
 		}
@@ -300,6 +293,8 @@ final class TweakManager: ObservableObject {
 			}
 			_saveFolders()
 		}
+
+		return added
 	}
 
 	/// Wipes the entire tweak library — all tweaks, folders, and files on disk.
@@ -348,26 +343,25 @@ final class TweakManager: ObservableObject {
 
 	// MARK: Queries
 
+	var injectableTweaks: [ManagedTweak] {
+		tweaks.filter { $0.isEnabled && $0.activeVersion != nil }
+	}
+
 	/// Tweaks that should auto-inject when signing the given bundle id.
 	func resolveAutoInject(forBundleId bundleId: String?) -> [ManagedTweak] {
-		tweaks.filter { tweak in
-			guard tweak.isEnabled, tweak.activeVersion != nil else { return false }
-			if tweak.injectByDefault { return true }
-			if let bundleId, tweak.autoInjectBundleIds.contains(bundleId) { return true }
-			return false
-		}
+		injectableTweaks.filter { $0.autoInjects(into: bundleId) }
 	}
 
 	/// Tweaks set to inject into every sign (drives the tab badge).
 	var defaultInjectCount: Int {
-		tweaks.filter { $0.isEnabled && $0.injectByDefault && $0.activeVersion != nil }.count
+		injectableTweaks.filter { $0.injectByDefault }.count
 	}
 
 	/// Sign-time spec from a tweak's active version: one file per component with its
 	/// effective config (component override else tweak default); "selected" targeting
 	/// is constrained to the app's real extensions.
 	func injectionSpec(for tweak: ManagedTweak, availableAppex: [String]) -> TweakInjectionSpec? {
-		guard let version = tweak.activeVersion else { return nil }
+		guard tweak.isEnabled, let version = tweak.activeVersion else { return nil }
 		let files: [TweakInjectionFile] = version.components.map { component in
 			var config = component.config ?? tweak.config
 			if case .selected(let names) = config.targeting {

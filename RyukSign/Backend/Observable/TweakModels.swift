@@ -79,6 +79,21 @@ struct TweakInjectConfig: Codable, Equatable {
 		injectFolder: nil,
 		targeting: .mainOnly
 	)
+
+	// Pickers show these when unset, so resolution must match.
+	static let defaultPath: Options.InjectPath = .executable_path
+	static let defaultFolder: Options.InjectFolder = .frameworks
+
+	var customPath: Options.InjectPath { injectPath ?? Self.defaultPath }
+	var customFolder: Options.InjectFolder { injectFolder ?? Self.defaultFolder }
+
+	func resolvedPath(global: Options.InjectPath) -> Options.InjectPath {
+		useCustom ? customPath : global
+	}
+
+	func resolvedFolder(global: Options.InjectFolder) -> Options.InjectFolder {
+		useCustom ? customFolder : global
+	}
 }
 
 /// User-created folder for organising the library. Cosmetic only — no effect on injection.
@@ -205,7 +220,7 @@ struct ManagedTweak: Codable, Identifiable, Equatable {
 	var selectedVersionId: UUID?
 	/// Inject into every app that gets signed.
 	var injectByDefault: Bool
-	/// Inject when signing an app whose bundle id is listed here.
+	/// Allow list when `injectByDefault` is off, exclusion list when it is on.
 	var autoInjectBundleIds: [String]
 	/// Library-level injection defaults.
 	var config: TweakInjectConfig
@@ -251,6 +266,12 @@ struct ManagedTweak: Codable, Identifiable, Equatable {
 
 	var hasAutoRule: Bool {
 		injectByDefault || !autoInjectBundleIds.isEmpty
+	}
+
+	func autoInjects(into bundleId: String?) -> Bool {
+		guard let bundleId else { return injectByDefault }
+		let listed = autoInjectBundleIds.contains { $0.caseInsensitiveCompare(bundleId) == .orderedSame }
+		return injectByDefault ? !listed : listed
 	}
 }
 
@@ -408,4 +429,11 @@ extension ManagedTweak {
 		config = try c.decodeIfPresent(TweakInjectConfig.self, forKey: .config) ?? .default
 		folderId = try c.decodeIfPresent(UUID.self, forKey: .folderId)
 	}
+}
+
+// MARK: - Model extension: sorting
+extension ManagedTweak: SortableItem {
+	var sortName: String { name }
+	var sortDate: Date { dateAdded }
+	var sortSize: Int64 { activeVersion?.fileSize ?? 0 }
 }

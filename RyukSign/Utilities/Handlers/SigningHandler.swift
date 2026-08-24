@@ -31,6 +31,8 @@ final class SigningHandler: NSObject {
 	// Original bundle id, captured before PPQ protection / any modifications.
 	private var _originalBundleIdentifier: String?
 	private var _appDescription: String?
+	private var _didAddToDatabase = false
+	private(set) var signedApp: Signed?
 	
 	init(app: AppInfoPresentable, options: Options = OptionsManager.shared.options) {
 		self._app = app
@@ -120,7 +122,7 @@ final class SigningHandler: NSObject {
 			SigningLog.shared.info(.localized("Injecting tweaks"))
 			try await _inject(for: movedAppPath, with: _options)
 		} else {
-			if !_options.injectionFiles.isEmpty || hasTweakSpecs {
+			if !_options.injectionFiles.isEmpty || hasTweakSpecs || _options.fixFilePicker {
 				SigningLog.shared.info(.localized("Injecting tweaks"))
 				try await _inject(for: movedAppPath, with: _options)
 			}
@@ -181,7 +183,7 @@ final class SigningHandler: NSObject {
 			return
 		}
 
-		await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+		signedApp = await withCheckedContinuation { (continuation: CheckedContinuation<Signed, Never>) in
 			let bundle = Bundle(url: appUrl)
 
 			Storage.shared.addSigned(
@@ -193,11 +195,13 @@ final class SigningHandler: NSObject {
 				appVersion: bundle?.version,
 				appIcon: bundle?.iconFileName,
 				appDescription: _appDescription
-			) { _ in
+			) { signed in
 				Logger.signing.info("[\(self._uuid)] Added to database (original ID: \(self._originalBundleIdentifier ?? "nil"), current ID: \(bundle?.bundleIdentifier ?? "nil"))")
-				continuation.resume()
+				continuation.resume(returning: signed)
 			}
 		}
+
+		_didAddToDatabase = true
 	}
 	
 	private func _directory() async throws -> URL {
@@ -207,6 +211,10 @@ final class SigningHandler: NSObject {
 	
 	func clean() async throws {
 		try _fileManager.removeFileIfNeeded(at: _uniqueWorkDir)
+		// A moved-but-unregistered bundle is unreachable from the library, so it would leak forever.
+		if !_didAddToDatabase {
+			try? _fileManager.removeFileIfNeeded(at: _fileManager.signed(_uuid))
+		}
 	}
 }
 
@@ -310,6 +318,9 @@ extension SigningHandler {
 		if options.minimumAppRequirement != .default {
 			infoDictionary.setObject(options.minimumAppRequirement.rawValue, forKey: "MinimumOSVersion" as NSCopying)
 		}
+		
+		if options.experiment_disableLiquidGlass { infoDictionary.setObject(true, forKey: "UIDesignRequiresCompatibility" as NSCopying) }
+		if options.experiment_supportLiquidGlass { infoDictionary.setObject(false, forKey: "UIDesignRequiresCompatibility" as NSCopying) }
 		
 		// strip the device allowlist so the app isn't pinned to specific models
 		if infoDictionary["UISupportedDevices"] != nil {

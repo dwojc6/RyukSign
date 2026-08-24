@@ -11,6 +11,7 @@ import Zsign
 import NimbleJSON
 import AltSourceKit
 import IDeviceSwift
+import OSLog
 
 enum FR {
 	static func handlePackageFile(
@@ -44,7 +45,7 @@ enum FR {
 		using options: Options,
 		icon: UIImage?,
 		certificate: CertificatePair?,
-		completion: @escaping (Error?) -> Void
+		completion: @escaping (Result<Signed, Error>) -> Void
 	) {
 		Task.detached {
 			let log = SigningLog.shared
@@ -67,15 +68,20 @@ enum FR {
 				try await handler.copy()
 				try await handler.modify()
 				try? await handler.clean()
+
+				guard let signed = handler.signedApp else {
+					throw SigningFileHandlerError.appNotFound
+				}
+
 				log.success(.localized("Signed successfully"))
 				await MainActor.run {
-					completion(nil)
+					completion(.success(signed))
 				}
 			} catch {
 				try? await handler.clean()
 				log.error(error.localizedDescription)
 				await MainActor.run {
-					completion(error)
+					completion(.failure(error))
 				}
 			}
 		}
@@ -153,7 +159,7 @@ enum FR {
 			case .success(let pack):
 				do {
 					try FileManager.forceWrite(content: pack.key, to: "server.pem")
-					try FileManager.forceWrite(content: pack.cert, to: "server.crt")
+					try FileManager.forceWrite(content: [pack.cert, pack.ca].joined(separator: "\n"), to: "server.crt")
 					try FileManager.forceWrite(content: pack.info.domains.commonName, to: "commonName.txt")
 					generator.notificationOccurred(.success)
 					completion(true)
@@ -270,6 +276,42 @@ enum FR {
 				style: .alert,
 				actions: selectionActions
 			)
+		}
+	}
+
+	/// Applies premium auth and catalog filtering to the sources that need it.
+	static func fetchRepositories(from urls: [URL]) async -> [(url: URL, data: ASRepository)] {
+		let requests: [(url: URL, request: URL, headers: [String: String])] = await MainActor.run {
+			urls.map { ($0, RyukSignAPI.catalogURL(for: $0), RyukSignAPI.authHeaders(for: $0)) }
+		}
+
+		let service = NBFetchService()
+
+		return await withTaskGroup(of: (URL, ASRepository?).self) { group in
+			for item in requests {
+				group.addTask {
+					let repository: ASRepository? = await withCheckedContinuation { continuation in
+						service.fetch(from: item.request, headers: item.headers) { (result: Result<ASRepository, Error>) in
+							switch result {
+							case .success(let repository):
+								continuation.resume(returning: repository)
+							case .failure(let error):
+								Logger.misc.error("Failed to fetch \(item.url.absoluteString, privacy: .public): \(error.localizedDescription, privacy: .public)")
+								continuation.resume(returning: nil)
+							}
+						}
+					}
+					return (item.url, repository)
+				}
+			}
+
+			var results: [(url: URL, data: ASRepository)] = []
+			for await (url, repository) in group {
+				if let repository {
+					results.append((url: url, data: repository))
+				}
+			}
+			return results
 		}
 	}
 }

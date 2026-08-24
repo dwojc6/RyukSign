@@ -36,6 +36,45 @@ class TweakHandler {
 		!_options.injectionFiles.isEmpty || !_enabledSpecs.isEmpty
 	}
 
+	/// Bundled document picker fix
+	private var _filePickerFixURL: URL? {
+		guard _options.fixFilePicker else { return nil }
+		guard let url = Bundle.main.url(forResource: "FilePickerFix", withExtension: "dylib") else {
+			SigningLog.shared.error(.localized("File picker fix is unavailable"))
+			return nil
+		}
+		return url
+	}
+
+	/// `Frameworks/` can be absent from apps, so the parent has to exist before the move.
+	private func _place(_ url: URL, at destination: URL) throws {
+		try _fileManager.createDirectoryIfNeeded(at: destination.deletingLastPathComponent())
+		// The move silently drops a same-named file.
+		if _fileManager.fileExists(atPath: destination.path) {
+			SigningLog.shared.error(.localized("Kept the existing %@ — another tweak ships a file with that name", arguments: destination.lastPathComponent))
+		}
+		try _fileManager.moveFileIfNeeded(from: url, to: destination)
+	}
+
+	/// Suffixes `-2`, `-3`… so two tweaks can ship the same dylib name.
+	private func _uniqueDylibDestination(_ destination: URL) -> URL {
+		guard _fileManager.fileExists(atPath: destination.path) else { return destination }
+
+		let directory = destination.deletingLastPathComponent()
+		let base = destination.deletingPathExtension().lastPathComponent
+		let ext = destination.pathExtension
+
+		var index = 2
+		var candidate = destination
+		repeat {
+			candidate = directory.appendingPathComponent("\(base)-\(index).\(ext)")
+			index += 1
+		} while _fileManager.fileExists(atPath: candidate.path)
+
+		SigningLog.shared.info(.localized("Renamed %1$@ to %2$@ — that name was already taken", arguments: destination.lastPathComponent, candidate.lastPathComponent))
+		return candidate
+	}
+
 	private func _checkEllekit() async throws {
 		let frameworksPath = _app.appendingPathComponent("Frameworks").appendingPathComponent("CydiaSubstrate.framework")
 
@@ -72,14 +111,22 @@ class TweakHandler {
 	public func getInputFiles() async throws {
 		Logger.misc.info("Attempting to inject")
 
+		let filePickerFix = _filePickerFixURL
+
 		if !_options.experiment_replaceSubstrateWithEllekit {
-			guard _hasAnyInjection else { return }
+			guard _hasAnyInjection || filePickerFix != nil else { return }
 		}
 
 		try await _checkEllekit()
 
 		let baseTmpDir = _fileManager.uniqueTemporaryDirectory("FeatherTweak")
 		try _fileManager.createDirectoryIfNeeded(at: baseTmpDir)
+
+		if let filePickerFix {
+			let staged = baseTmpDir.appendingPathComponent(filePickerFix.lastPathComponent)
+			try _fileManager.copyItem(at: filePickerFix, to: staged)
+			_urls.append(staged)
+		}
 
 		// Legacy job: injectionFiles + ellekit, extensions only when injectIntoExtensions.
 		if !_urls.isEmpty {
@@ -116,8 +163,8 @@ class TweakHandler {
 
 	/// Stages one tweak file, then places (.appex) or injects it.
 	private func _processSpecFile(_ file: TweakInjectionFile, spec: TweakInjectionSpec, baseTmpDir: URL) async throws {
-		let path = (file.config.useCustom ? file.config.injectPath : nil) ?? _options.injectPath
-		let folder = (file.config.useCustom ? file.config.injectFolder : nil) ?? _options.injectFolder
+		let path = file.config.resolvedPath(global: _options.injectPath)
+		let folder = file.config.resolvedFolder(global: _options.injectFolder)
 
 		// Copy into temp first so the persistent library file isn't moved away.
 		let staged = baseTmpDir.appendingPathComponent(UUID().uuidString)
@@ -202,7 +249,7 @@ class TweakHandler {
 			case "framework":
 				// Drop into Frameworks/, add load command; return load name for targeting.
 				let destinationURL = _app.appendingPathComponent("Frameworks").appendingPathComponent(url.lastPathComponent)
-				try _fileManager.moveFileIfNeeded(from: url, to: destinationURL)
+				try _place(url, at: destinationURL)
 				try await _handleDylib(framework: destinationURL)
 				if let fexe = Bundle(url: destinationURL)?.executableURL?.lastPathComponent {
 					collected.append("\(destinationURL.lastPathComponent)/\(fexe)")
@@ -250,9 +297,9 @@ class TweakHandler {
 			injectFolder = .root
 		}
 
-		destinationURL = destinationURL.appendingPathComponent(url.lastPathComponent)
+		destinationURL = _uniqueDylibDestination(destinationURL.appendingPathComponent(url.lastPathComponent))
 
-		try _fileManager.moveFileIfNeeded(from: url, to: destinationURL)
+		try _place(url, at: destinationURL)
 
 		guard let appexe = Bundle(url: _app)?.executableURL else {
 			return nil
@@ -308,7 +355,7 @@ class TweakHandler {
 				}
 			case "framework":
 				let destinationURL = _app.appendingPathComponent("Frameworks").appendingPathComponent(url.lastPathComponent)
-				try _fileManager.moveFileIfNeeded(from: url, to: destinationURL)
+				try _place(url, at: destinationURL)
 				try await _handleDylib(framework: destinationURL)
 			case "bundle":
 				let destinationURL = _app.appendingPathComponent(url.lastPathComponent)

@@ -70,8 +70,8 @@ struct Options: Codable, Equatable {
 	var injectFolder: InjectFolder
 	/// Random string appended to the app identifier
 	var ppqString: String
-	/// Basic protection against PPQ
-	var ppqProtection: Bool
+	/// Protection mode against PPQ
+	var ppqProtection: PPQProtection
 	/// (Better) protection against PPQ
 	var dynamicProtection: Bool
 	/// App identifiers list which matches and replaces
@@ -104,6 +104,8 @@ struct Options: Codable, Equatable {
 	var injectIntoExtensions: Bool
 	/// Gives each signed app a keychain group derived from its bundle id so apps can't read each other's entries
 	var keychainIsolation: Bool
+	/// Injects the bundled fix that makes the document picker import files into the app's own container
+	var fixFilePicker: Bool
 	/// Resolved managed-tweak injections for this sign; per-sign working copy only. Optional so old saved options decode.
 	var tweakInjections: [TweakInjectionSpec]? = nil
 
@@ -111,6 +113,8 @@ struct Options: Codable, Equatable {
 	
 	/// Modifies app to support liquid glass
 	var experiment_supportLiquidGlass: Bool
+	/// Modifies app to disable liquid glass
+	var experiment_disableLiquidGlass: Bool
 	/// Modifies application to use ElleKit instead of CydiaSubstrate
 	var experiment_replaceSubstrateWithEllekit: Bool
 	
@@ -119,7 +123,7 @@ struct Options: Codable, Equatable {
 	var post_installAppAfterSigned: Bool
 	/// This will delete your imported application after signing, to save on using unneeded space.
 	var post_deleteAppAfterSigned: Bool
-	
+
 	// MARK: - Defaults
 	static let defaultOptions = Options(
 		
@@ -134,7 +138,7 @@ struct Options: Codable, Equatable {
 		injectPath: .executable_path,
 		injectFolder: .frameworks,
 		ppqString: "AN0X1",
-		ppqProtection: true,
+		ppqProtection: .ryuk,
 		dynamicProtection: false,
 		identifiers: [:],
 		displayNames: [:],
@@ -151,10 +155,12 @@ struct Options: Codable, Equatable {
 		changeLanguageFilesForCustomDisplayName: false,
 		injectIntoExtensions: false,
 		keychainIsolation: false,
+		fixFilePicker: false,
 
 		// MARK: Experiments
 		
 		experiment_supportLiquidGlass: false,
+		experiment_disableLiquidGlass: false,
 		experiment_replaceSubstrateWithEllekit: false,
 		
 		// MARK: Post Modifications
@@ -220,6 +226,20 @@ struct Options: Codable, Equatable {
 		case root = "/"
 		case frameworks = "/Frameworks/"
 	}
+
+	enum PPQProtection: String, Codable, CaseIterable, LocalizedDescribable {
+		/// Keep the original bundle identifier (no transformation)
+		case `default`
+		/// Ryuk method: prefix with "ryuk", replace known keywords, append ppqString
+		case ryuk = "Ryuk"
+
+		var localizedDescription: String {
+			switch self {
+			case .default: .localized("Original")
+			case .ryuk: "Ryuk"
+			}
+		}
+	}
 	
 	/// Default random value for `ppqString`
 	static func randomString() -> String {
@@ -244,7 +264,7 @@ extension Options {
 		injectPath = try c.decodeIfPresent(InjectPath.self, forKey: .injectPath) ?? d.injectPath
 		injectFolder = try c.decodeIfPresent(InjectFolder.self, forKey: .injectFolder) ?? d.injectFolder
 		ppqString = try c.decodeIfPresent(String.self, forKey: .ppqString) ?? d.ppqString
-		ppqProtection = try c.decodeIfPresent(Bool.self, forKey: .ppqProtection) ?? d.ppqProtection
+		ppqProtection = (try? c.decode(PPQProtection.self, forKey: .ppqProtection)) ?? d.ppqProtection
 		dynamicProtection = try c.decodeIfPresent(Bool.self, forKey: .dynamicProtection) ?? d.dynamicProtection
 		identifiers = try c.decodeIfPresent([String: String].self, forKey: .identifiers) ?? d.identifiers
 		displayNames = try c.decodeIfPresent([String: String].self, forKey: .displayNames) ?? d.displayNames
@@ -261,9 +281,11 @@ extension Options {
 		changeLanguageFilesForCustomDisplayName = try c.decodeIfPresent(Bool.self, forKey: .changeLanguageFilesForCustomDisplayName) ?? d.changeLanguageFilesForCustomDisplayName
 		injectIntoExtensions = try c.decodeIfPresent(Bool.self, forKey: .injectIntoExtensions) ?? d.injectIntoExtensions
 		keychainIsolation = try c.decodeIfPresent(Bool.self, forKey: .keychainIsolation) ?? d.keychainIsolation
+		fixFilePicker = try c.decodeIfPresent(Bool.self, forKey: .fixFilePicker) ?? d.fixFilePicker
 		// try? so a stale per-sign blob drops instead of resetting the whole struct.
 		tweakInjections = try? c.decode([TweakInjectionSpec].self, forKey: .tweakInjections)
 		experiment_supportLiquidGlass = try c.decodeIfPresent(Bool.self, forKey: .experiment_supportLiquidGlass) ?? d.experiment_supportLiquidGlass
+		experiment_disableLiquidGlass = try c.decodeIfPresent(Bool.self, forKey: .experiment_disableLiquidGlass) ?? d.experiment_disableLiquidGlass
 		experiment_replaceSubstrateWithEllekit = try c.decodeIfPresent(Bool.self, forKey: .experiment_replaceSubstrateWithEllekit) ?? d.experiment_replaceSubstrateWithEllekit
 		post_installAppAfterSigned = try c.decodeIfPresent(Bool.self, forKey: .post_installAppAfterSigned) ?? d.post_installAppAfterSigned
 		post_deleteAppAfterSigned = try c.decodeIfPresent(Bool.self, forKey: .post_deleteAppAfterSigned) ?? d.post_deleteAppAfterSigned

@@ -28,6 +28,18 @@ class DownloadManager: NSObject, ObservableObject {
 		downloads.filter { isManualDownload($0.id) }
 	}
 
+	var activeNetworkDownloads: [Download] {
+		downloads.filter { !$0.onlyArchiving && ($0.isActive || $0.progress > 0) && $0.progress < 1.0 && !$0.isPaused }
+	}
+
+	var importingDownloads: [Download] {
+		downloads.filter { $0.phase == .importing }
+	}
+
+	var hasUnfinishedWork: Bool {
+		downloads.contains { $0.isActive || $0.isImporting || ($0.progress > 0 && $0.progress < 1.0) }
+	}
+
 	var _backgroundSession: URLSession!
 	var _foregroundSession: URLSession!
 	var backgroundCompletionHandler: (() -> Void)?
@@ -36,6 +48,7 @@ class DownloadManager: NSObject, ObservableObject {
 	var backgroundEntryTime: Date?
 
 	var backgroundTaskManager: BackgroundTaskManager?
+	private var importObservers: [String: AnyCancellable] = [:]
 	var progressUpdateTimer: Timer?
 
 	// `Any?` so the property carries no availability requirement (ActivityKit is 16.1+, app deploys to 16.0).
@@ -56,8 +69,7 @@ class DownloadManager: NSObject, ObservableObject {
 	// progress timer would otherwise post a fallback notification.
 	var isCreatingLiveActivity = false
 
-	var lastBytesDownloaded: Int64 = 0
-	var lastSpeedUpdateTime: Date = Date()
+	private var speedTracker = DownloadSpeedTracker()
 
 	var completedDownloadNames: [String] = []
 	var isActivityShowingCompletion = false
@@ -141,6 +153,45 @@ class DownloadManager: NSObject, ObservableObject {
 		NotificationCenter.default.removeObserver(self)
 	}
 	
+	// Audio sessions can only be activated while the app is still foreground.
+	private func ensureKeepAlive() {
+		guard backgroundTaskManager == nil else { return }
+
+		let manager = BackgroundTaskManager(
+			taskName: "DownloadManager",
+			expirationTitle: "Downloads continuing",
+			expirationBody: "Downloads and imports continue in the background"
+		)
+		manager.start()
+		backgroundTaskManager = manager
+		startProgressTimer()
+	}
+
+	private func releaseKeepAliveIfIdle() {
+		guard !hasUnfinishedWork else { return }
+		backgroundTaskManager?.stop()
+		backgroundTaskManager = nil
+		endProgressTimer()
+	}
+
+	func beginImport(for download: Download) {
+		download.beginImport()
+
+		// Unpacking has no session callbacks to piggyback on.
+		importObservers[download.id] = download.$unpackageProgress
+			.receive(on: DispatchQueue.main)
+			.sink { [weak self] _ in
+				self?.updateLiveActivity(activeDownloads: [])
+			}
+
+		if isAppInBackground { ensureKeepAlive() }
+	}
+
+	func endImport(for download: Download) {
+		importObservers.removeValue(forKey: download.id)
+		download.endImport()
+	}
+
 	private func requestNotificationPermissions() {
 		UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge, .providesAppNotificationSettings]) { granted, error in
 			if granted {
@@ -158,26 +209,10 @@ class DownloadManager: NSObject, ObservableObject {
 		DispatchQueue.global(qos: .userInitiated).async { [weak self] in
 			guard let self = self else { return }
 
-			let hasActiveDownloads = self.downloads.contains { download in
-				download.isActive || (download.progress > 0 && download.progress < 1.0)
-			}
+			guard self.hasUnfinishedWork else { return }
 
-			if hasActiveDownloads {
-				DispatchQueue.main.async {
-					// Loop silent audio to keep the app alive in the background.
-					if self.backgroundTaskManager == nil {
-						self.backgroundTaskManager = BackgroundTaskManager(
-							taskName: "DownloadManager",
-							expirationTitle: "Downloads continuing",
-							expirationBody: "Downloads will continue in the background"
-						)
-						self.backgroundTaskManager?.start()
-					}
-
-					self.startProgressNotificationTimer()
-
-					// Audio cycle keeps us alive, so the foreground session works — no switch to the background session.
-				}
+			DispatchQueue.main.async {
+				self.ensureKeepAlive()
 			}
 		}
 	}
@@ -188,8 +223,6 @@ class DownloadManager: NSObject, ObservableObject {
 
 		backgroundTaskManager?.stop()
 		backgroundTaskManager = nil
-
-		endProgressNotificationTimer()
 
 		UNUserNotificationCenter.current().removeAllDeliveredNotifications()
 
@@ -203,7 +236,7 @@ class DownloadManager: NSObject, ObservableObject {
 			download.isPaused && download.progress > 0 && download.progress < 1.0
 		}
 
-		if downloadActivity != nil && !hasActiveDownloads && !hasPausedDownloads {
+		if downloadActivity != nil && !hasActiveDownloads && !hasPausedDownloads && importingDownloads.isEmpty {
 			dismissLiveActivityImmediately()
 			completedDownloadNames = []
 			isActivityShowingCompletion = false
@@ -247,7 +280,7 @@ class DownloadManager: NSObject, ObservableObject {
 		backgroundTaskManager?.stop()
 		backgroundTaskManager = nil
 
-		endProgressNotificationTimer()
+		endProgressTimer()
 
 		if #available(iOS 16.2, *), let activity = _downloadActivity {
 			Task {
@@ -274,33 +307,49 @@ class DownloadManager: NSObject, ObservableObject {
 	}
 	
 	
-	private func startProgressNotificationTimer() {
-		progressUpdateTimer?.invalidate()
+	private func startProgressTimer() {
+		guard progressUpdateTimer == nil else { return }
 
-		progressUpdateTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-			guard let self = self else { return }
-			self.updateMergedProgressNotification()
+		let timer = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
+			self?.handleProgressTick()
 		}
 
-		if let timer = progressUpdateTimer {
-			RunLoop.main.add(timer, forMode: .common)
-		}
+		RunLoop.main.add(timer, forMode: .common)
+		progressUpdateTimer = timer
 	}
 
-	private func endProgressNotificationTimer() {
+	private func endProgressTimer() {
 		progressUpdateTimer?.invalidate()
 		progressUpdateTimer = nil
 	}
+
+	private func handleProgressTick() {
+		sampleDownloadSpeed()
+
+		if isAppInBackground {
+			updateMergedProgressNotification()
+		} else if activeNetworkDownloads.isEmpty && importingDownloads.isEmpty {
+			endProgressTimer()
+		}
+	}
+
+	private func sampleDownloadSpeed() {
+		guard !activeNetworkDownloads.isEmpty else {
+			speedTracker.reset()
+			if currentDownloadSpeed != 0 { currentDownloadSpeed = 0 }
+			return
+		}
+
+		// Finished downloads stay in the sum to keep the total monotonic.
+		let totalBytes = downloads.reduce(Int64(0)) { $0 + ($1.onlyArchiving ? 0 : $1.bytesDownloaded) }
+		let speed = speedTracker.sample(totalBytes: totalBytes)
+		if currentDownloadSpeed != speed { currentDownloadSpeed = speed }
+	}
 	
 	private func processPendingDownloads() {
-		for download in downloads {
-			if let pendingURL = download.pendingFileURL {
-				do {
-					try handlePackageFile(url: pendingURL, dl: download)
-				} catch {
-				}
-				download.pendingFileURL = nil
-			}
+		for download in downloads where !download.isImporting {
+			guard let pendingURL = download.pendingFileURL else { continue }
+			try? handlePackageFile(url: pendingURL, dl: download)
 		}
 	}
 	
@@ -335,14 +384,14 @@ class DownloadManager: NSObject, ObservableObject {
 		guard !activeDownloads.isEmpty || !pausedDownloads.isEmpty else {
 			UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["merged_download_progress"])
 
-			currentDownloadSpeed = 0
+			guard importingDownloads.isEmpty else {
+				updateLiveActivity(activeDownloads: [])
+				return
+			}
+
 			endLiveActivity()
 
-			if isAppInBackground && downloads.allSatisfy({ !$0.isActive || $0.isPaused }) {
-				backgroundTaskManager?.stop()
-				backgroundTaskManager = nil
-				endProgressNotificationTimer()
-			}
+			releaseKeepAliveIfIdle()
 
 			return
 		}
@@ -495,16 +544,10 @@ class DownloadManager: NSObject, ObservableObject {
 			self.objectWillChange.send()
 			self.downloads.append(download)
 
-			if self.isAppInBackground && self.downloads.count == 1 {
-				if self.backgroundTaskManager == nil {
-					self.backgroundTaskManager = BackgroundTaskManager(
-						taskName: "DownloadManager",
-						expirationTitle: "Downloads continuing",
-						expirationBody: "Downloads will continue in the background"
-					)
-					self.backgroundTaskManager?.start()
-				}
-				self.startProgressNotificationTimer()
+			self.startProgressTimer()
+
+			if self.isAppInBackground {
+				self.ensureKeepAlive()
 			}
 
 			// BGContinuedProcessingTask keeps work going in the background on iOS 19+.
@@ -529,22 +572,11 @@ class DownloadManager: NSObject, ObservableObject {
 		DispatchQueue.main.async {
 			self.objectWillChange.send()
 			self.downloads.append(download)
-			download.unpackageProgress = 0.1
+			self.beginImport(for: download)
 		}
-
-		let archivingTaskManager = BackgroundTaskManager(
-			taskName: "DownloadManager_Archive",
-			expirationTitle: "Archiving continuing",
-			expirationBody: "The archiving will continue when you reopen the app"
-		)
-		archivingTaskManager.start()
 
 		DispatchQueue.global().async {
 			FR.handlePackageFile(url, download: download) { err in
-				defer {
-					archivingTaskManager.stop()
-				}
-
 				if let error = err {
 					let generator = UINotificationFeedbackGenerator()
 					generator.notificationOccurred(.error)
@@ -569,6 +601,8 @@ class DownloadManager: NSObject, ObservableObject {
 				download.isActive = false
 
 				DispatchQueue.main.async {
+					self.endImport(for: download)
+
 					// Drop from activity tracking only once archiving completes (not on download finish).
 					if err == nil {
 						self.completedDownloadNames.append(download.fileName)
@@ -626,6 +660,8 @@ class DownloadManager: NSObject, ObservableObject {
 		}
 		
 		DispatchQueue.main.async {
+			self.startProgressTimer()
+
 			let activeDownloads = self.downloads.filter {
 				($0.progress > 0 && $0.progress < 1.0) ||
 				($0.unpackageProgress > 0 && $0.unpackageProgress < 1.0)
@@ -675,11 +711,7 @@ class DownloadManager: NSObject, ObservableObject {
 					self.endLiveActivity()
 				}
 
-				if self.isAppInBackground && self.downloads.allSatisfy({ !$0.isActive || $0.isPaused }) {
-					self.backgroundTaskManager?.stop()
-					self.backgroundTaskManager = nil
-					self.endProgressNotificationTimer()
-				}
+				self.releaseKeepAliveIfIdle()
 			}
 		}
 	}
@@ -706,20 +738,8 @@ class DownloadManager: NSObject, ObservableObject {
 			resumeDownload(download)
 		}
 
-		if isAppInBackground && backgroundTaskManager == nil {
-			let hasActiveDownloads = downloads.contains { download in
-				download.isActive || (download.progress > 0 && download.progress < 1.0)
-			}
-
-			if hasActiveDownloads {
-				backgroundTaskManager = BackgroundTaskManager(
-					taskName: "DownloadManager",
-					expirationTitle: "Downloads continuing",
-					expirationBody: "Downloads will continue in the background"
-				)
-				backgroundTaskManager?.start()
-				startProgressNotificationTimer()
-			}
+		if isAppInBackground && hasUnfinishedWork {
+			ensureKeepAlive()
 		}
 	}
 	
@@ -744,30 +764,17 @@ class DownloadManager: NSObject, ObservableObject {
 	}
 
 	func handlePackageFile(url: URL, dl: Download) throws {
-		// Defer archiving only if it hasn't started yet; if it has, let it continue.
-		if isAppInBackground && dl.unpackageProgress == 0.0 {
-			dl.pendingFileURL = url
-			sendCompletionNotification(for: dl, status: "✅ Download complete - ready to import")
-			return
-		}
+		guard !dl.isImporting else { return }
 
 		DispatchQueue.main.async {
 			self.objectWillChange.send()
 			dl.progress = 1.0
-			dl.unpackageProgress = 0.0
+			// Retry point if the import dies before it finishes.
+			dl.pendingFileURL = url
+			self.beginImport(for: dl)
 		}
 
-		let archivingTaskManager = BackgroundTaskManager(
-			taskName: "DownloadManager_Import",
-			expirationTitle: "Import continuing",
-			expirationBody: "The import will continue when you reopen the app"
-		)
-		archivingTaskManager.start()
-
 		FR.handlePackageFile(url, download: dl) { err in
-			defer {
-				archivingTaskManager.stop()
-			}
 			if let error = err {
 				let generator = UINotificationFeedbackGenerator()
 				generator.notificationOccurred(.error)
@@ -785,11 +792,17 @@ class DownloadManager: NSObject, ObservableObject {
 					self.objectWillChange.send()
 					dl.unpackageProgress = 1.0
 				}
+
+				if self.isAppInBackground {
+					self.sendCompletionNotification(for: dl, status: "✅ Added to Library")
+				}
 			}
 
 			dl.isActive = false
 
 			DispatchQueue.main.async {
+				DownloadManager.shared.endImport(for: dl)
+
 				// Drop from activity tracking only once archiving completes (not on download finish).
 				if err == nil {
 					DownloadManager.shared.completedDownloadNames.append(dl.fileName)
