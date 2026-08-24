@@ -51,6 +51,26 @@ final class SourcesViewModel: ObservableObject {
 	@MainActor
 	func fetchSources(_ sources: FetchedResults<AltSource>, refresh: Bool = false, batchSize: Int = 4) async {
 		let sourcesArray = Array(sources)
+		await _fetch(sourcesArray, refresh: refresh, batchSize: batchSize)
+	}
+
+	/// Loads the supplied sources (used when callers already have a plain array,
+	/// e.g. computed from a `FetchedResults` filter or a subset of cached sources).
+	@MainActor
+	func fetchSources(_ sources: [AltSource], refresh: Bool = false, batchSize: Int = 4) async {
+		await _fetch(sources, refresh: refresh, batchSize: batchSize)
+	}
+
+	/// Loads a single source's repository. Used when the user opens one source from
+	/// the list, so the app only downloads that source instead of every configured one.
+	@MainActor
+	func fetchSource(_ source: AltSource, refresh: Bool = false) async {
+		await _fetch([source], refresh: refresh, batchSize: 1)
+	}
+
+	/// Loads the supplied sources. Concurrent calls are serialized and coalesced.
+	@MainActor
+	private func _fetch(_ sourcesArray: [AltSource], refresh: Bool = false, batchSize: Int = 4) async {
 		let newKey = key(for: sourcesArray)
 
 		// Coalesce: wait out any in-flight load. The task self-clears in its own
@@ -124,7 +144,9 @@ final class SourcesViewModel: ObservableObject {
 
 		let service = _dataService
 		// Publish into a working copy cumulatively so `sources` is never blanked mid-load.
-		var working: [AltSource: ASRepository] = [:]
+		// Seed with anything already cached so a per-source fetch merges into the cache
+		// rather than evicting previously loaded sources.
+		var working: [AltSource: ASRepository] = self.sources
 
 		for startIndex in stride(from: 0, to: items.count, by: batchSize) {
 			let endIndex = min(startIndex + batchSize, items.count)

@@ -206,7 +206,7 @@ struct TweakLibraryList: View {
 		switch sheet {
 		case .importFile:
 			FileImporterRepresentableView(
-				allowedContentTypes: [.dylib, .deb],
+				allowedContentTypes: [.dylib, .deb, .bundle],
 				allowsMultipleSelection: true,
 				folder: .tweaks,
 				onDocumentsPicked: { urls in _handlePickedImport(urls) }
@@ -451,7 +451,7 @@ extension TweakLibraryList {
 		NBContentUnavailable(
 			.localized("No Tweaks"),
 			systemImage: "wrench.and.screwdriver",
-			description: .localized("Import a .dylib or .deb, or send one over from Web Manager in Settings.")
+			description: .localized("Import a .dylib, .deb, or .bundle, or send one over from Web Manager in Settings.")
 		) {
 			Button {
 				_sheet = .importFile

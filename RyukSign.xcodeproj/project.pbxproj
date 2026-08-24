@@ -17,55 +17,19 @@
 		3346F8492DC6D64800C7D508 /* NimbleJSON in Frameworks */ = {isa = PBXBuildFile; productRef = 3346F8482DC6D64800C7D508 /* NimbleJSON */; };
 		3349E7672DEFB46F00E317ED /* IDeviceSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 3349E7662DEFB46F00E317ED /* IDeviceSwift */; };
 		33693A082DC8BF5B00730215 /* AltSourceKit in Frameworks */ = {isa = PBXBuildFile; productRef = 33693A072DC8BF5B00730215 /* AltSourceKit */; };
-		336D43982DB7454A00206400 /* MobileCoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 336D43972DB7454A00206400 /* MobileCoreServices.framework */; };
 		3371F7322DA9ECDD00281AC6 /* Zip in Frameworks */ = {isa = PBXBuildFile; productRef = 3371F7312DA9ECDD00281AC6 /* Zip */; };
 		33CF13392DB5ACFB0021D4C5 /* SWCompression in Frameworks */ = {isa = PBXBuildFile; productRef = 33CF13382DB5ACFB0021D4C5 /* SWCompression */; };
-		3A2F0EE62E96DA5A009DE4CE /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3A2F0EBE2E96DA0B009DE4CE /* WidgetKit.framework */; };
-		3A2F0EE72E96DA5A009DE4CE /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3A2F0EC02E96DA0B009DE4CE /* SwiftUI.framework */; };
-		3A2F0EF62E96DA5D009DE4CE /* RyukSignWidgetExtensionExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3A2F0EE52E96DA5A009DE4CE /* RyukSignWidgetExtensionExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		3A2F0F0D2E976B67009DE4CE /* IDevice in Frameworks */ = {isa = PBXBuildFile; productRef = 3A2F0F0C2E976B67009DE4CE /* IDevice */; };
 		3A2F0F0F2E976B67009DE4CE /* IDeviceSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 3A2F0F0E2E976B67009DE4CE /* IDeviceSwift */; };
+		C472E1A430157E2A00710970 /* MobileCoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 336D43972DB7454A00206400 /* MobileCoreServices.framework */; };
 		FADE000100000000000F0001 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = FADE000100000000000F0002 /* ZIPFoundation */; };
 /* End PBXBuildFile section */
-
-/* Begin PBXContainerItemProxy section */
-		3A2F0EF42E96DA5D009DE4CE /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 3379C1B12DA869A1004372DA /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 3A2F0EE42E96DA5A009DE4CE;
-			remoteInfo = RyukSignWidgetExtensionExtension;
-		};
-		AABA5D1D2DB3C87800BFCD2C /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 3379C1B12DA869A1004372DA /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 3379C1B82DA869A1004372DA;
-			remoteInfo = RyukSign;
-		};
-/* End PBXContainerItemProxy section */
-
-/* Begin PBXCopyFilesBuildPhase section */
-		3A2F0ED92E96DA0E009DE4CE /* Embed Foundation Extensions */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
-			files = (
-				3A2F0EF62E96DA5D009DE4CE /* RyukSignWidgetExtensionExtension.appex in Embed Foundation Extensions */,
-			);
-			name = "Embed Foundation Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		336D43972DB7454A00206400 /* MobileCoreServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MobileCoreServices.framework; path = Platforms/AppleTVOS.platform/Developer/SDKs/AppleTVOS18.2.sdk/System/Library/Frameworks/MobileCoreServices.framework; sourceTree = DEVELOPER_DIR; };
 		3379C1B92DA869A1004372DA /* RyukSign.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RyukSign.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3A2F0EBE2E96DA0B009DE4CE /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		3A2F0EC02E96DA0B009DE4CE /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
-		3A2F0EE52E96DA5A009DE4CE /* RyukSignWidgetExtensionExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RyukSignWidgetExtensionExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		AABA5D192DB3C87800BFCD2C /* RyukSignTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RyukSignTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -76,20 +40,6 @@
 				Resources/Info.plist,
 			);
 			target = 3379C1B82DA869A1004372DA /* RyukSign */;
-		};
-		3A2F0EFC2E96DA5D009DE4CE /* Exceptions for "RyukSignWidgetExtension" folder in "RyukSignWidgetExtensionExtension" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = 3A2F0EE42E96DA5A009DE4CE /* RyukSignWidgetExtensionExtension */;
-		};
-		3A2F0F082E96DD09009DE4CE /* Exceptions for "RyukSign" folder in "RyukSignWidgetExtensionExtension" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Backend/Observable/DownloadProgressAttributes.swift,
-			);
-			target = 3A2F0EE42E96DA5A009DE4CE /* RyukSignWidgetExtensionExtension */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -109,27 +59,8 @@
 			exceptions = (
 				3371F6492DA92A1800281AC6 /* Exceptions for "RyukSign" folder in "RyukSign" target */,
 				33CF134C2DB5B9BC0021D4C5 /* Exceptions for "RyukSign" folder in "Copy Bundle Resources" phase from "RyukSign" target */,
-				3A2F0F082E96DD09009DE4CE /* Exceptions for "RyukSign" folder in "RyukSignWidgetExtensionExtension" target */,
 			);
 			path = RyukSign;
-			sourceTree = "<group>";
-		};
-		3A2F0EC22E96DA0B009DE4CE /* RyukSignWidgetExtension */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = RyukSignWidgetExtension;
-			sourceTree = "<group>";
-		};
-		3A2F0EE82E96DA5A009DE4CE /* RyukSignWidgetExtension */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				3A2F0EFC2E96DA5D009DE4CE /* Exceptions for "RyukSignWidgetExtension" folder in "RyukSignWidgetExtensionExtension" target */,
-			);
-			path = RyukSignWidgetExtension;
-			sourceTree = "<group>";
-		};
-		AABA5D1A2DB3C87800BFCD2C /* RyukSignTests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = RyukSignTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -152,25 +83,9 @@
 				FADE000100000000000F0001 /* ZIPFoundation in Frameworks */,
 				330F69032DC03DF500D8C35D /* NimbleViews in Frameworks */,
 				3305BBAC2DB8944200660D45 /* Vapor in Frameworks */,
+				C472E1A430157E2A00710970 /* MobileCoreServices.framework in Frameworks */,
 				3346F83B2DC6C6D100C7D508 /* NukeUI in Frameworks */,
-				336D43982DB7454A00206400 /* MobileCoreServices.framework in Frameworks */,
 				3A2F0F0F2E976B67009DE4CE /* IDeviceSwift in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		3A2F0EE22E96DA5A009DE4CE /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				3A2F0EE72E96DA5A009DE4CE /* SwiftUI.framework in Frameworks */,
-				3A2F0EE62E96DA5A009DE4CE /* WidgetKit.framework in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		AABA5D162DB3C87800BFCD2C /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -191,9 +106,6 @@
 			isa = PBXGroup;
 			children = (
 				3379C1BB2DA869A1004372DA /* RyukSign */,
-				AABA5D1A2DB3C87800BFCD2C /* RyukSignTests */,
-				3A2F0EC22E96DA0B009DE4CE /* RyukSignWidgetExtension */,
-				3A2F0EE82E96DA5A009DE4CE /* RyukSignWidgetExtension */,
 				3371F7302DA9ECDD00281AC6 /* Frameworks */,
 				3379C1BA2DA869A1004372DA /* Products */,
 			);
@@ -203,8 +115,6 @@
 			isa = PBXGroup;
 			children = (
 				3379C1B92DA869A1004372DA /* RyukSign.app */,
-				AABA5D192DB3C87800BFCD2C /* RyukSignTests.xctest */,
-				3A2F0EE52E96DA5A009DE4CE /* RyukSignWidgetExtensionExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -220,14 +130,12 @@
 				3379C1B62DA869A1004372DA /* Frameworks */,
 				3379C1B72DA869A1004372DA /* Resources */,
 				3379BC662DC9DB32004372DA /* Copy Acknowledgements */,
-				3A2F0ED92E96DA0E009DE4CE /* Embed Foundation Extensions */,
 				3A7F10012E9A11B0009DE4CE /* Build FilePickerFix */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				339776072DC9D0F800642FFB /* PBXTargetDependency */,
-				3A2F0EF52E96DA5D009DE4CE /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				3379C1BB2DA869A1004372DA /* RyukSign */,
@@ -254,51 +162,6 @@
 			productReference = 3379C1B92DA869A1004372DA /* RyukSign.app */;
 			productType = "com.apple.product-type.application";
 		};
-		3A2F0EE42E96DA5A009DE4CE /* RyukSignWidgetExtensionExtension */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 3A2F0EF72E96DA5D009DE4CE /* Build configuration list for PBXNativeTarget "RyukSignWidgetExtensionExtension" */;
-			buildPhases = (
-				3A2F0EE12E96DA5A009DE4CE /* Sources */,
-				3A2F0EE22E96DA5A009DE4CE /* Frameworks */,
-				3A2F0EE32E96DA5A009DE4CE /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				3A2F0EE82E96DA5A009DE4CE /* RyukSignWidgetExtension */,
-			);
-			name = RyukSignWidgetExtensionExtension;
-			packageProductDependencies = (
-			);
-			productName = RyukSignWidgetExtensionExtension;
-			productReference = 3A2F0EE52E96DA5A009DE4CE /* RyukSignWidgetExtensionExtension.appex */;
-			productType = "com.apple.product-type.app-extension";
-		};
-		AABA5D182DB3C87800BFCD2C /* RyukSignTests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = AABA5D1F2DB3C87800BFCD2C /* Build configuration list for PBXNativeTarget "RyukSignTests" */;
-			buildPhases = (
-				AABA5D152DB3C87800BFCD2C /* Sources */,
-				AABA5D162DB3C87800BFCD2C /* Frameworks */,
-				AABA5D172DB3C87800BFCD2C /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				AABA5D1E2DB3C87800BFCD2C /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				AABA5D1A2DB3C87800BFCD2C /* RyukSignTests */,
-			);
-			name = RyukSignTests;
-			packageProductDependencies = (
-			);
-			productName = RyukSignTests;
-			productReference = AABA5D192DB3C87800BFCD2C /* RyukSignTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -312,13 +175,6 @@
 					3379C1B82DA869A1004372DA = {
 						CreatedOnToolsVersion = 16.2;
 						LastSwiftMigration = 1620;
-					};
-					3A2F0EE42E96DA5A009DE4CE = {
-						CreatedOnToolsVersion = 26.0.1;
-					};
-					AABA5D182DB3C87800BFCD2C = {
-						CreatedOnToolsVersion = 16.3;
-						TestTargetID = 3379C1B82DA869A1004372DA;
 					};
 				};
 			};
@@ -359,28 +215,12 @@
 			projectRoot = "";
 			targets = (
 				3379C1B82DA869A1004372DA /* RyukSign */,
-				AABA5D182DB3C87800BFCD2C /* RyukSignTests */,
-				3A2F0EE42E96DA5A009DE4CE /* RyukSignWidgetExtensionExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		3379C1B72DA869A1004372DA /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		3A2F0EE32E96DA5A009DE4CE /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		AABA5D172DB3C87800BFCD2C /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -430,36 +270,12 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		3A2F0EE12E96DA5A009DE4CE /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		AABA5D152DB3C87800BFCD2C /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
 		339776072DC9D0F800642FFB /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			productRef = 339776062DC9D0F800642FFB /* LicensePlistBuildTool */;
-		};
-		3A2F0EF52E96DA5D009DE4CE /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 3A2F0EE42E96DA5A009DE4CE /* RyukSignWidgetExtensionExtension */;
-			targetProxy = 3A2F0EF42E96DA5D009DE4CE /* PBXContainerItemProxy */;
-		};
-		AABA5D1E2DB3C87800BFCD2C /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 3379C1B82DA869A1004372DA /* RyukSign */;
-			targetProxy = AABA5D1D2DB3C87800BFCD2C /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -590,14 +406,12 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "compiler-default";
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = "RyukSign/Supporting Files/RyukSign.entitlements";
-				CODE_SIGN_IDENTITY = "Apple Distribution";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				COMPRESS_PNG_FILES = NO;
 				CURRENT_PROJECT_VERSION = 2dbf78cc8947292c963bcef71fbde7ffad2180b4;
 				DEVELOPMENT_ASSET_PATHS = "";
-				DEVELOPMENT_TEAM = S4Q99652S6;
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = S4Q99652S6;
+				DEVELOPMENT_TEAM = K65QXQKJPY;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -607,8 +421,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = RyukSign/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = RyukSign;
-				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = NO;
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright (c) 2024 Samara M";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "RyukSign uses your local network to transfer IPAs and tweaks to this device over the Web Manager server.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -630,10 +445,9 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.2;
 				MARKETING_VERSION = 2.9.9;
-				PRODUCT_BUNDLE_IDENTIFIER = ryuk2.anoxclan.com;
+				PRODUCT_BUNDLE_IDENTIFIER = slowie.anoxclan.com;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "all dist app 2";
 				SDKROOT = auto;
 				STRIP_INSTALLED_PRODUCT = NO;
 				STRIP_PNG_TEXT = NO;
@@ -659,24 +473,23 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "compiler-default";
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = "RyukSign/Supporting Files/RyukSign.entitlements";
-				CODE_SIGN_IDENTITY = "Apple Distribution";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				COMPRESS_PNG_FILES = NO;
 				CURRENT_PROJECT_VERSION = 2dbf78cc8947292c963bcef71fbde7ffad2180b4;
 				DEAD_CODE_STRIPPING = YES;
 				DEPLOYMENT_POSTPROCESSING = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
-				DEVELOPMENT_TEAM = S4Q99652S6;
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = S4Q99652S6;
+				DEVELOPMENT_TEAM = K65QXQKJPY;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = RyukSign/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = RyukSign;
-				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = NO;
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright (c) 2024 Samara M";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "RyukSign uses your local network to transfer IPAs and tweaks to this device over the Web Manager server.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -698,10 +511,9 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.2;
 				MARKETING_VERSION = 2.9.9;
-				PRODUCT_BUNDLE_IDENTIFIER = ryuk2.anoxclan.com;
+				PRODUCT_BUNDLE_IDENTIFIER = slowie.anoxclan.com;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "all dist app 2";
 				SDKROOT = auto;
 				STRIPFLAGS = "-rSTx";
 				STRIP_PNG_TEXT = NO;
@@ -789,14 +601,12 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "compiler-default";
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = "RyukSign/Supporting Files/RyukSign.entitlements";
-				CODE_SIGN_IDENTITY = "Apple Distribution";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				COMPRESS_PNG_FILES = NO;
 				CURRENT_PROJECT_VERSION = 2dbf78cc8947292c963bcef71fbde7ffad2180b4;
 				DEVELOPMENT_ASSET_PATHS = "";
-				DEVELOPMENT_TEAM = S4Q99652S6;
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = S4Q99652S6;
+				DEVELOPMENT_TEAM = K65QXQKJPY;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -807,8 +617,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = RyukSign/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = RyukSign;
-				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = NO;
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright (c) 2024 Samara M";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "RyukSign uses your local network to transfer IPAs and tweaks to this device over the Web Manager server.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -830,10 +641,9 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.2;
 				MARKETING_VERSION = 2.9.9;
-				PRODUCT_BUNDLE_IDENTIFIER = ryuk2.anoxclan.com;
+				PRODUCT_BUNDLE_IDENTIFIER = slowie.anoxclan.com;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "all dist app 2";
 				SDKROOT = auto;
 				STRIP_INSTALLED_PRODUCT = NO;
 				STRIP_PNG_TEXT = NO;
@@ -848,31 +658,6 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TVOS_DEPLOYMENT_TARGET = 16.0;
 				XROS_DEPLOYMENT_TARGET = 2.2;
-			};
-			name = "Debug-distribution";
-		};
-		3379C2402E1E53D700A51209 /* Debug-distribution */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_ENTITLEMENTS = "RyukSign/Supporting Files/RyukSign.entitlements";
-				CODE_SIGN_IDENTITY = "";
-				CODE_SIGN_STYLE = Manual;
-				COMPRESS_PNG_FILES = NO;
-				CURRENT_PROJECT_VERSION = 2dbf78cc8947292c963bcef71fbde7ffad2180b4;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = thewonderofyou.RyukSignTests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				SDKROOT = iphoneos;
-				STRIP_PNG_TEXT = NO;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RyukSign.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RyukSign";
 			};
 			name = "Debug-distribution";
 		};
@@ -939,24 +724,23 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "compiler-default";
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = "RyukSign/Supporting Files/RyukSign.entitlements";
-				CODE_SIGN_IDENTITY = "Apple Distribution";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				COMPRESS_PNG_FILES = NO;
 				CURRENT_PROJECT_VERSION = 2dbf78cc8947292c963bcef71fbde7ffad2180b4;
 				DEAD_CODE_STRIPPING = YES;
 				DEPLOYMENT_POSTPROCESSING = YES;
 				DEVELOPMENT_ASSET_PATHS = "";
-				DEVELOPMENT_TEAM = S4Q99652S6;
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = S4Q99652S6;
+				DEVELOPMENT_TEAM = K65QXQKJPY;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = "APPSTORE=1";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = RyukSign/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = RyukSign;
-				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = NO;
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright (c) 2024 Samara M";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "RyukSign uses your local network to transfer IPAs and tweaks to this device over the Web Manager server.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -978,10 +762,9 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.2;
 				MARKETING_VERSION = 2.9.9;
-				PRODUCT_BUNDLE_IDENTIFIER = ryuk2.anoxclan.com;
+				PRODUCT_BUNDLE_IDENTIFIER = slowie.anoxclan.com;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "all dist app 2";
 				SDKROOT = auto;
 				STRIPFLAGS = "-rSTx";
 				STRIP_PNG_TEXT = NO;
@@ -997,245 +780,6 @@
 				XROS_DEPLOYMENT_TARGET = 2.2;
 			};
 			name = "Release-distribution";
-		};
-		3379C2432E1E53E400A51209 /* Release-distribution */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_ENTITLEMENTS = "RyukSign/Supporting Files/RyukSign.entitlements";
-				CODE_SIGN_IDENTITY = "";
-				CODE_SIGN_STYLE = Manual;
-				COMPRESS_PNG_FILES = NO;
-				CURRENT_PROJECT_VERSION = 2dbf78cc8947292c963bcef71fbde7ffad2180b4;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = thewonderofyou.RyukSignTests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				SDKROOT = iphoneos;
-				STRIP_PNG_TEXT = NO;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RyukSign.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RyukSign";
-				VALIDATE_PRODUCT = YES;
-			};
-			name = "Release-distribution";
-		};
-		3A2F0EF82E96DA5D009DE4CE /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
-				CODE_SIGN_ENTITLEMENTS = RyukSignWidgetExtension/RyukSignWidgetExtension.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Distribution";
-				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 2dbf78cc8947292c963bcef71fbde7ffad2180b4;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = S4Q99652S6;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = RyukSignWidgetExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = RyukSignWidgetExtension;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.5;
-				PRODUCT_BUNDLE_IDENTIFIER = ryuk2.anoxclan.com.FeatherWidgetExtension;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "ryuk2 widget dist";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = NO;
-				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		3A2F0EF92E96DA5D009DE4CE /* Debug-distribution */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
-				CODE_SIGN_ENTITLEMENTS = RyukSignWidgetExtension/RyukSignWidgetExtension.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Distribution";
-				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 2dbf78cc8947292c963bcef71fbde7ffad2180b4;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = S4Q99652S6;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = RyukSignWidgetExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = RyukSignWidgetExtension;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.5;
-				PRODUCT_BUNDLE_IDENTIFIER = ryuk2.anoxclan.com.FeatherWidgetExtension;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "ryuk2 widget dist";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = NO;
-				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = "Debug-distribution";
-		};
-		3A2F0EFA2E96DA5D009DE4CE /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
-				CODE_SIGN_ENTITLEMENTS = RyukSignWidgetExtension/RyukSignWidgetExtension.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Distribution";
-				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 2dbf78cc8947292c963bcef71fbde7ffad2180b4;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = S4Q99652S6;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = RyukSignWidgetExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = RyukSignWidgetExtension;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.5;
-				PRODUCT_BUNDLE_IDENTIFIER = ryuk2.anoxclan.com.FeatherWidgetExtension;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "ryuk2 widget dist";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = NO;
-				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		3A2F0EFB2E96DA5D009DE4CE /* Release-distribution */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
-				CODE_SIGN_ENTITLEMENTS = RyukSignWidgetExtension/RyukSignWidgetExtension.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Distribution";
-				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 2dbf78cc8947292c963bcef71fbde7ffad2180b4;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = S4Q99652S6;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = RyukSignWidgetExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = RyukSignWidgetExtension;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.5;
-				PRODUCT_BUNDLE_IDENTIFIER = ryuk2.anoxclan.com.FeatherWidgetExtension;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "ryuk2 widget dist";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = NO;
-				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				VALIDATE_PRODUCT = YES;
-			};
-			name = "Release-distribution";
-		};
-		AABA5D202DB3C87800BFCD2C /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_ENTITLEMENTS = "RyukSign/Supporting Files/RyukSign.entitlements";
-				CODE_SIGN_IDENTITY = "";
-				CODE_SIGN_STYLE = Manual;
-				COMPRESS_PNG_FILES = NO;
-				CURRENT_PROJECT_VERSION = 2dbf78cc8947292c963bcef71fbde7ffad2180b4;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = thewonderofyou.RyukSignTests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				SDKROOT = iphoneos;
-				STRIP_PNG_TEXT = NO;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RyukSign.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RyukSign";
-			};
-			name = Debug;
-		};
-		AABA5D212DB3C87800BFCD2C /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_ENTITLEMENTS = "RyukSign/Supporting Files/RyukSign.entitlements";
-				CODE_SIGN_IDENTITY = "";
-				CODE_SIGN_STYLE = Manual;
-				COMPRESS_PNG_FILES = NO;
-				CURRENT_PROJECT_VERSION = 2dbf78cc8947292c963bcef71fbde7ffad2180b4;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = thewonderofyou.RyukSignTests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				SDKROOT = iphoneos;
-				STRIP_PNG_TEXT = NO;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RyukSign.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RyukSign";
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
@@ -1258,28 +802,6 @@
 				3379C23F2E1E53D700A51209 /* Debug-distribution */,
 				3379C1CF2DA869A3004372DA /* Release */,
 				3379C2422E1E53E400A51209 /* Release-distribution */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		3A2F0EF72E96DA5D009DE4CE /* Build configuration list for PBXNativeTarget "RyukSignWidgetExtensionExtension" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				3A2F0EF82E96DA5D009DE4CE /* Debug */,
-				3A2F0EF92E96DA5D009DE4CE /* Debug-distribution */,
-				3A2F0EFA2E96DA5D009DE4CE /* Release */,
-				3A2F0EFB2E96DA5D009DE4CE /* Release-distribution */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		AABA5D1F2DB3C87800BFCD2C /* Build configuration list for PBXNativeTarget "RyukSignTests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				AABA5D202DB3C87800BFCD2C /* Debug */,
-				3379C2402E1E53D700A51209 /* Debug-distribution */,
-				AABA5D212DB3C87800BFCD2C /* Release */,
-				3379C2432E1E53E400A51209 /* Release-distribution */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

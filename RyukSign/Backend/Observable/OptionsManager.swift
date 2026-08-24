@@ -121,6 +121,8 @@ struct Options: Codable, Equatable {
 	// MARK: Post Modifications
 	
 	var post_installAppAfterSigned: Bool
+	/// If an older version of the same bundle id is already in the Signed library, delete it after signing.
+	var post_removeOlderVersion: Bool
 	/// This will delete your imported application after signing, to save on using unneeded space.
 	var post_deleteAppAfterSigned: Bool
 
@@ -166,6 +168,7 @@ struct Options: Codable, Equatable {
 		// MARK: Post Modifications
 		
 		post_installAppAfterSigned: true,
+		post_removeOlderVersion: false,
 		post_deleteAppAfterSigned: false
 	)
 	
@@ -288,6 +291,7 @@ extension Options {
 		experiment_disableLiquidGlass = try c.decodeIfPresent(Bool.self, forKey: .experiment_disableLiquidGlass) ?? d.experiment_disableLiquidGlass
 		experiment_replaceSubstrateWithEllekit = try c.decodeIfPresent(Bool.self, forKey: .experiment_replaceSubstrateWithEllekit) ?? d.experiment_replaceSubstrateWithEllekit
 		post_installAppAfterSigned = try c.decodeIfPresent(Bool.self, forKey: .post_installAppAfterSigned) ?? d.post_installAppAfterSigned
+		post_removeOlderVersion = try c.decodeIfPresent(Bool.self, forKey: .post_removeOlderVersion) ?? d.post_removeOlderVersion
 		post_deleteAppAfterSigned = try c.decodeIfPresent(Bool.self, forKey: .post_deleteAppAfterSigned) ?? d.post_deleteAppAfterSigned
 	}
 }

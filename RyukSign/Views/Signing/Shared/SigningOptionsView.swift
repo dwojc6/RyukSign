@@ -171,6 +171,12 @@ struct SigningOptionsView: View {
                 isOn: $options.post_installAppAfterSigned,
                 temporaryValue: temporaryOptions?.post_installAppAfterSigned
             )
+            _toggle(
+                .localized("Remove Older Version"),
+                systemImage: "clock.arrow.circlepath",
+                isOn: $options.post_removeOlderVersion,
+                temporaryValue: temporaryOptions?.post_removeOlderVersion
+            )
 			_toggle(
 				.localized("Delete After Signing"),
 				systemImage: "trash",

@@ -31,7 +31,16 @@ public struct FileImporterRepresentableView: UIViewControllerRepresentable {
 	}
 
 	public func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-		let picker = UIDocumentPickerViewController(forOpeningContentTypes: allowedContentTypes, asCopy: true)
+		// `asCopy: true` makes the system reject directory selections (e.g. `.bundle`,
+		// `.framework`, `.appex`) — they grey out in the picker. The app already
+		// copies items out via `TweakManager._storeComponents` (which itself
+		// opens a security scope and copies the bundle), so we can safely drop
+		// `asCopy` whenever the allowed list includes a directory-conforming type.
+		let requiresNonCopy = allowedContentTypes.contains { $0.conforms(to: .directory) }
+		let picker = UIDocumentPickerViewController(
+			forOpeningContentTypes: allowedContentTypes,
+			asCopy: !requiresNonCopy
+		)
 		picker.delegate = context.coordinator
 		picker.allowsMultipleSelection = allowsMultipleSelection
 		if let dir = context.coordinator.defaultFolder() {

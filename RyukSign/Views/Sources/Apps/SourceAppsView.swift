@@ -290,6 +290,22 @@ struct SourceAppsView: View {
         }
         _sortOption = SortOption(rawValue: _sortOptionRawValue) ?? .default
 
+        // Make sure the sources for this view are in the cache.
+        //  - Single source view: fetch only that one source.
+        //  - All Repositories view: fetch only the sources that haven't been loaded
+        //    yet, instead of kicking off a full bulk refetch on every appear.
+        let missing = object.filter { viewModel.sources[$0] == nil }
+        if !missing.isEmpty {
+            Task { @MainActor in
+                if missing.count == 1 {
+                    await viewModel.fetchSource(missing[0])
+                } else {
+                    await viewModel.fetchSources(missing)
+                }
+                _load()
+            }
+        }
+
         if _sources != nil {
             // Force a UI refresh so tab/filter state is correct on appear.
             _forceUpdateTrigger += 1

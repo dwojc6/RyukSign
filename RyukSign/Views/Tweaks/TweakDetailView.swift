@@ -23,6 +23,9 @@ struct TweakDetailView: View {
 	@State private var _newBundleId = ""
 	@State private var _exportURLs: _ExportURLs?
 	@State private var _expandedComponents: Set<UUID> = []
+	@State private var _isRenamingVersion = false
+	@State private var _versionToRename: UUID?
+	@State private var _newVersionLabel = ""
 
 	private struct _ExportURLs: Identifiable { let id = UUID(); let urls: [URL] }
 
@@ -45,7 +48,7 @@ struct TweakDetailView: View {
 		}
 		.sheet(isPresented: $_isAddingVersion) {
 			FileImporterRepresentableView(
-				allowedContentTypes: [.dylib, .deb],
+				allowedContentTypes: [.dylib, .deb, .bundle],
 				allowsMultipleSelection: true,
 				folder: .tweaks,
 				onDocumentsPicked: { urls in
@@ -60,7 +63,7 @@ struct TweakDetailView: View {
 		}
 		.sheet(isPresented: $_isAddingFile) {
 			FileImporterRepresentableView(
-				allowedContentTypes: [.dylib, .deb],
+				allowedContentTypes: [.dylib, .deb, .bundle],
 				allowsMultipleSelection: true,
 				folder: .tweaks,
 				onDocumentsPicked: { urls in
@@ -89,6 +92,14 @@ struct TweakDetailView: View {
 		.sheet(item: $_exportURLs) { item in
 			DocumentExporterView(urls: item.urls)
 				.ignoresSafeArea()
+		}
+		.alert(.localized("Rename Version"), isPresented: $_isRenamingVersion, presenting: _versionToRename) { id in
+			TextField(.localized("Version Label"), text: $_newVersionLabel)
+				.autocorrectionDisabled()
+			Button(.localized("Cancel"), role: .cancel) { }
+			Button(.localized("Save")) {
+				_saveVersionLabel(id: id)
+			}
 		}
 	}
 
@@ -164,25 +175,29 @@ extension TweakDetailView {
 	@ViewBuilder
 	private func _versionRow(tweak: ManagedTweak, version: TweakVersion) -> some View {
 		let isActive = tweak.activeVersion?.id == version.id
-		Button {
-			manager.setSelectedVersion(version.id, for: tweakId)
-		} label: {
-			HStack(spacing: 12) {
-				Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
-					.foregroundStyle(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-
-				VStack(alignment: .leading, spacing: 2) {
-					Text(version.label)
-						.foregroundStyle(.primary)
-					Text(verbatim: "\(version.displaySummary) · \(_size(version.fileSize))")
-						.font(.caption)
-						.foregroundStyle(Color.primary.opacity(0.6))
-						.lineLimit(1)
+		HStack(spacing: 12) {
+			Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
+				.foregroundStyle(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+				.contentShape(Rectangle())
+				.onTapGesture {
+					manager.setSelectedVersion(version.id, for: tweakId)
 				}
-				Spacer()
-				Image(systemName: version.fileType.systemImage)
-					.foregroundStyle(.tint)
+
+			VStack(alignment: .leading, spacing: 2) {
+				Text(version.label)
+					.foregroundStyle(.primary)
+					.contentShape(Rectangle())
+					.onTapGesture {
+						_beginVersionRename(version)
+					}
+				Text(verbatim: "\(version.displaySummary) · \(_size(version.fileSize))")
+					.font(.caption)
+					.foregroundStyle(Color.primary.opacity(0.6))
+					.lineLimit(1)
 			}
+			Spacer()
+			Image(systemName: version.fileType.systemImage)
+				.foregroundStyle(.tint)
 		}
 		.swipeActions(edge: .trailing) {
 			Button(role: .destructive) {
@@ -196,8 +211,24 @@ extension TweakDetailView {
 				Label(.localized("Share"), systemImage: "square.and.arrow.up")
 			}
 			.tint(.blue)
+			Button {
+				_beginVersionRename(version)
+			} label: {
+				Label(.localized("Rename"), systemImage: "pencil")
+			}
+			.tint(.indigo)
 		}
 		.contextMenu {
+			Button {
+				_beginVersionRename(version)
+			} label: {
+				Label(.localized("Rename"), systemImage: "pencil")
+			}
+			Button {
+				manager.setSelectedVersion(version.id, for: tweakId)
+			} label: {
+				Label(.localized("Set As Active"), systemImage: "checkmark.circle")
+			}
 			Button {
 				_share(version)
 			} label: {
@@ -408,5 +439,23 @@ extension TweakDetailView {
 
 	private func _size(_ bytes: Int64) -> String {
 		bytes.formattedFileSize
+	}
+
+	// MARK: Rename version
+
+	private func _beginVersionRename(_ version: TweakVersion) {
+		_newVersionLabel = version.label
+		_versionToRename = version.id
+		_isRenamingVersion = true
+	}
+
+	private func _saveVersionLabel(id: UUID) {
+		let trimmed = _newVersionLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+		guard !trimmed.isEmpty else { return }
+		manager.mutate(tweakId) { tweak in
+			if let vIndex = tweak.versions.firstIndex(where: { $0.id == id }) {
+				tweak.versions[vIndex].label = trimmed
+			}
+		}
 	}
 }

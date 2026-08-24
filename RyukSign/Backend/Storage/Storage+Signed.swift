@@ -45,4 +45,26 @@ extension Storage {
         generator.impactOccurred()
         completion(new)
     }
+
+    /// Returns signed apps whose current or original identifier matches the
+    /// supplied bundle id. Used by the "Remove Older Version" signing option.
+    func signedApps(matchingIdentifier identifier: String, excludingUUID: String? = nil) -> [Signed] {
+        let request: NSFetchRequest<Signed> = Signed.fetchRequest()
+        request.predicate = NSPredicate(
+            format: "identifier == %@ OR originalIdentifier == %@",
+            identifier, identifier
+        )
+        let all = (try? context.fetch(request)) ?? []
+        guard let excludingUUID, !excludingUUID.isEmpty else { return all }
+        return all.filter { $0.uuid != excludingUUID }
+    }
+
+    /// Deletes every signed app whose current or original identifier matches the
+    /// supplied bundle id. Used by the "Remove Older Version" signing option.
+    func deleteSigned(matchingIdentifier identifier: String, excludingUUID: String? = nil) {
+        for signed in signedApps(matchingIdentifier: identifier, excludingUUID: excludingUUID) {
+            context.delete(signed)
+        }
+        saveContext()
+    }
 }

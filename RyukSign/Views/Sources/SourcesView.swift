@@ -55,9 +55,6 @@ struct SourcesView: View {
 		NBNavigationView(.localized("Sources")) {
 			mainContent
 		}
-		.task(id: Array(_sources)) {
-			await viewModel.fetchSources(_sources)
-		}
 		.onChange(of: appNavigationManager.pendingAppNavigation) { pendingNavigation in
 			handlePendingNavigation(pendingNavigation)
 		}
@@ -73,9 +70,10 @@ struct SourcesView: View {
 		}
 		.onChange(of: scenePhase) { newPhase in
 			if newPhase == .active {
-				Task {
-					await viewModel.fetchSources(_sources)
-				}
+				// Don't bulk-refetch every source on every foreground. The
+				// `SourceAppsView` for each opened source fetches that one
+				// source on appear, and pull-to-refresh re-fetches the visible
+				// source only.
 			}
 		}
 	}
@@ -264,7 +262,7 @@ struct SourcesView: View {
 				object: [source],
 				viewModel: viewModel,
 				onRefresh: {
-					await self.viewModel.fetchSources(self._sources, refresh: true)
+					await self.viewModel.fetchSource(source, refresh: true)
 				}
 			)
 		} label: {
