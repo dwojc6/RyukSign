@@ -16,7 +16,6 @@ struct LibraryView: View {
     
     @State private var _selectedInfoAppPresenting: AnyApp?
     @State private var _selectedSigningAppPresenting: AnyApp?
-    @State private var _selectedInstallAppPresenting: AnyApp?
     @State private var _isImportingPresenting = false
     @State private var _isDownloadingPresenting = false
     @State private var _alertDownloadString: String = "" // for _isDownloadingPresenting
@@ -37,13 +36,13 @@ struct LibraryView: View {
     // MARK: Fetch
     @FetchRequest(
         entity: Signed.entity(),
-        sortDescriptors: [NSSortDescriptor(keyPath: \Signed.date, ascending: false)],
+        sortDescriptors: [NSSortDescriptor(keyPath: \Signed.sortIndex, ascending: true)],
         animation: .snappy
     ) private var _signedApps: FetchedResults<Signed>
-    
+
     @FetchRequest(
         entity: Imported.entity(),
-        sortDescriptors: [NSSortDescriptor(keyPath: \Imported.date, ascending: false)],
+        sortDescriptors: [NSSortDescriptor(keyPath: \Imported.sortIndex, ascending: true)],
         animation: .snappy
     ) private var _importedApps: FetchedResults<Imported>
     
@@ -120,12 +119,6 @@ struct LibraryView: View {
                 .sheet(item: $_selectedInfoAppPresenting) { app in
                     LibraryInfoView(app: app.base)
                 }
-                .sheet(item: $_selectedInstallAppPresenting) { app in
-                    InstallPreviewView(app: app.base, isSharing: app.archive)
-                        .presentationDetents([.height(200)])
-                        .presentationDragIndicator(.visible)
-                        .compatPresentationRadius(21)
-                }
                 .fullScreenCover(item: $_batchRequest) { request in
                     BatchSignView(apps: request.apps, mode: request.mode)
                 }
@@ -138,11 +131,6 @@ struct LibraryView: View {
                 }
                 .alert(.localized("Import from URL"), isPresented: $_isDownloadingPresenting) {
                     urlImportAlert
-                }
-                .onReceive(NotificationCenter.default.publisher(for: Notification.Name("Feather.installApp"))) { _ in
-                    if let latest = _signedApps.first {
-                        _selectedInstallAppPresenting = AnyApp(base: latest)
-                    }
                 }
                 .onChange(of: _editMode) { mode in
                     if mode == .inactive {
@@ -235,7 +223,6 @@ struct LibraryView: View {
                     app: app,
                     selectedInfoAppPresenting: $_selectedInfoAppPresenting,
                     selectedSigningAppPresenting: $_selectedSigningAppPresenting,
-                    selectedInstallAppPresenting: $_selectedInstallAppPresenting,
                     selectedAppUUIDs: $_selectedAppUUIDs,
                     isHighlighted: app.uuid == tabSelection.highlightedAppUUID,
                     onSelectMore: { _beginSelection(with: app) }
@@ -243,9 +230,10 @@ struct LibraryView: View {
                 .compatMatchedTransitionSource(id: app.uuid ?? "", ns: _namespace)
                 .id(app.uuid)
             }
+            .onMove(perform: _searchText.isEmpty ? _moveSignedApps : nil)
         }
     }
-    
+
     // MARK: Imported Apps Section
     @ViewBuilder
     private var importedAppsSection: some View {
@@ -267,7 +255,6 @@ struct LibraryView: View {
                     app: app,
                     selectedInfoAppPresenting: $_selectedInfoAppPresenting,
                     selectedSigningAppPresenting: $_selectedSigningAppPresenting,
-                    selectedInstallAppPresenting: $_selectedInstallAppPresenting,
                     selectedAppUUIDs: $_selectedAppUUIDs,
                     isHighlighted: app.uuid == tabSelection.highlightedAppUUID,
                     onSelectMore: { _beginSelection(with: app) }
@@ -275,9 +262,10 @@ struct LibraryView: View {
                 .compatMatchedTransitionSource(id: app.uuid ?? "", ns: _namespace)
                 .id(app.uuid)
             }
+            .onMove(perform: _searchText.isEmpty ? _moveImportedApps : nil)
         }
     }
-    
+
     // MARK: Empty State View
     @ViewBuilder
     private var emptyStateView: some View {
@@ -330,6 +318,7 @@ struct LibraryView: View {
         .padding(.horizontal)
         .padding(.vertical, 10)
         .background(.bar)
+        .reportsBottomBarHeight()
     }
 
     @ViewBuilder
@@ -429,6 +418,29 @@ extension LibraryView {
         _batchRequest = BatchRequest(apps: apps, mode: mode)
         _selectedAppUUIDs.removeAll()
         _editMode = .inactive
+    }
+}
+
+// MARK: - Extension: Reorder
+extension LibraryView {
+    private func _moveSignedApps(from source: IndexSet, to destination: Int) {
+        var apps = filteredSignedApps
+        apps.move(fromOffsets: source, toOffset: destination)
+
+        for (index, app) in apps.enumerated() {
+            app.sortIndex = Int32(index)
+        }
+        Storage.shared.saveContext()
+    }
+
+    private func _moveImportedApps(from source: IndexSet, to destination: Int) {
+        var apps = filteredImportedApps
+        apps.move(fromOffsets: source, toOffset: destination)
+
+        for (index, app) in apps.enumerated() {
+            app.sortIndex = Int32(index)
+        }
+        Storage.shared.saveContext()
     }
 }
 

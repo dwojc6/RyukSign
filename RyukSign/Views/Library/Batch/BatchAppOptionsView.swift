@@ -15,23 +15,32 @@ struct BatchAppOptionsView: View {
 	let identifierSuggestion: String?
 	@Binding var options: Options
 	@Binding var appIcon: UIImage?
+	let certificate: CertificatePair?
 	let onReset: () -> Void
 
 	// MARK: Body
 	var body: some View {
-		NBList(app.name ?? .localized("Unknown")) {
-			SigningCustomizationView(
-				app: app,
-				options: $options,
-				appIcon: $appIcon,
-				identifierSuggestion: identifierSuggestion
-			)
+		ScrollViewReader { proxy in
+			NBList(app.name ?? .localized("Unknown")) {
+				SigningCustomizationView(
+					app: app,
+					options: $options,
+					appIcon: $appIcon,
+					identifierSuggestion: identifierSuggestion
+				)
 
-			SigningAdvancedView(app: app, options: $options, showsProperties: false)
+				SigningAdvancedView(
+					app: app,
+					options: $options,
+					certificate: certificate,
+					showsProperties: false,
+					scrollProxy: proxy
+				)
 
-			Section {
-			} footer: {
-				Text(.localized("The certificate and properties are set once for the whole batch."))
+				Section {
+				} footer: {
+					Text(.localized("The certificate and properties are set once for the whole batch."))
+				}
 			}
 		}
 		.toolbar {

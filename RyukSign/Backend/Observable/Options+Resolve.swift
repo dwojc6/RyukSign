@@ -31,6 +31,17 @@ extension Options {
 		return options
 	}
 
+	/// Drops everything customized for one app: identity, entitlements selection, Info.plist edits and tweaks.
+	mutating func resetPerApp(for app: AppInfoPresentable) {
+		appName = nil
+		appIdentifier = nil
+		appVersion = nil
+		appEntitlementsFile = nil
+		infoPlistOverrides = nil
+		infoPlistRemovals = nil
+		tweakInjections = Options.autoInjectSpecs(for: app)
+	}
+
 	/// Saved options minus the per-app fields, so a batch cannot hand every app one identity.
 	static var batchBase: Options {
 		var options = OptionsManager.shared.options
@@ -54,8 +65,11 @@ extension Options {
 			return mapped
 		}
 
-		guard ppqProtection == .ryuk else { return nil }
-		return "\(Options._ppqTransform(identifier)).\(ppqString)"
+		switch ppqProtection {
+		case .disabled: return nil
+		case .default: return "\(identifier).\(ppqString)"
+		case .ryuk: return "\(Options._ppqTransform(identifier)).\(ppqString)"
+		}
 	}
 
 	private static func _ppqTransform(_ identifier: String) -> String {

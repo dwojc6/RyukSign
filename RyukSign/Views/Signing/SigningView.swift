@@ -57,21 +57,28 @@ struct SigningView: View {
 	// MARK: Body
     var body: some View {
 		NBNavigationView("", displayMode: .inline) {
-			Form {
-				SigningCustomizationView(
-					app: app,
-					options: $_temporaryOptions,
-					appIcon: $appIcon,
-					identifierSuggestion: _provisioningIdentifier()
-				)
-				_cert()
-				SigningAdvancedView(app: app, options: $_temporaryOptions)
-				
-				// horrible
-				Rectangle()
-					.foregroundStyle(.clear)
-					.frame(height: 30)
-					.listRowBackground(EmptyView())
+			ScrollViewReader { proxy in
+				Form {
+					SigningCustomizationView(
+						app: app,
+						options: $_temporaryOptions,
+						appIcon: $appIcon,
+						identifierSuggestion: _provisioningIdentifier()
+					)
+					_cert()
+					SigningAdvancedView(
+						app: app,
+						options: $_temporaryOptions,
+						certificate: _selectedCert(),
+						scrollProxy: proxy
+					)
+
+					// horrible
+					Rectangle()
+						.foregroundStyle(.clear)
+						.frame(height: 30)
+						.listRowBackground(EmptyView())
+				}
 			}
 			.disabled(_isSigning)
 			.animation(.smooth, value: _isSigning)
@@ -124,10 +131,7 @@ struct SigningView: View {
 				) {
 					// Reset drops PPQ protection and every override, back to the app's own identity.
 					_temporaryOptions = OptionsManager.shared.options
-					_temporaryOptions.appName = nil
-					_temporaryOptions.appIdentifier = nil
-					_temporaryOptions.appVersion = nil
-					_temporaryOptions.tweakInjections = Options.autoInjectSpecs(for: app)
+					_temporaryOptions.resetPerApp(for: app)
 					appIcon = nil
 				}
 			}
@@ -141,6 +145,7 @@ struct SigningView: View {
 			}
 		}
 		.onAppear { _temporaryOptions = _temporaryOptions.resolved(for: app) }
+		.onDisappear { UIApplication.shared.endEditing() }
     }
 }
 
@@ -196,7 +201,7 @@ extension SigningView {
 				// Keep the sheet open so the user can fix and retry.
 				_isSigning = false
 				Toast.error(error.localizedDescription, duration: .sticky)
-			case .success:
+			case .success(let signed):
 				_isSigning = false
 				Toast.success(.localized("Signed successfully"), systemImage: "checkmark.seal.fill")
 
@@ -229,9 +234,7 @@ extension SigningView {
 					}
 
 					if _temporaryOptions.post_installAppAfterSigned {
-						DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-							NotificationCenter.default.post(name: Notification.Name("Feather.installApp"), object: nil)
-						}
+						InstallQueue.shared.enqueue(signed)
 					}
 
 					dismiss()
