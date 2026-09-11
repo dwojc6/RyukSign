@@ -83,6 +83,7 @@ final class InstallQueue: ObservableObject {
 				UIActivityViewController.show(activityItems: [package])
 			}
 		case .success:
+			if let app = installer?.app { InstallCleanup.stage(app) }
 			// Let the finished ring land before the next app takes over.
 			DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?._advance() }
 		case .failure(let error):
@@ -134,5 +135,7 @@ final class InstallQueue: ObservableObject {
 		apps.removeAll()
 		index = 0
 		isFinished = false
+
+		InstallCleanup.flush()
 	}
 }
