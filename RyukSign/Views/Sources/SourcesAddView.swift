@@ -102,7 +102,7 @@ struct SourcesAddView: View {
 						_premiumAPIKey = ""
 					}
 				} message: {
-					Text("Enter your RyukSign API key to unlock premium repositories.")
+					Text("Enter your Feather API key to unlock premium repositories.")
 				}
 				.alert("Error", isPresented: $_showPremiumError) {
 					Button("Contact \(RyukSignAPI.telegramUsername)") {
@@ -118,7 +118,7 @@ struct SourcesAddView: View {
 					}
 					Button("Cancel", role: .cancel) { }
 				} message: {
-					Text("This will remove all RyukSign premium repositories and clear your activation. You will need a new key to reactivate.")
+					Text("This will remove all Feather premium repositories and clear your activation. You will need a new key to reactivate.")
 				}
 				.alert("Premium Found", isPresented: $_showRestorePrompt) {
 					Button("Restore") {
@@ -128,7 +128,7 @@ struct SourcesAddView: View {
 						RyukSignAPI.clearPremiumIdentity()
 					}
 				} message: {
-					Text("A previous RyukSign premium activation was found on this device. Would you like to restore your premium repositories?")
+					Text("A previous Feather premium activation was found on this device. Would you like to restore your premium repositories?")
 				}
 				.task {
 					RyukSignAPI.migrateIfNeeded()
@@ -209,7 +209,7 @@ struct SourcesAddView: View {
 						Image(systemName: "crown.fill")
 							.foregroundColor(.yellow)
 						VStack(alignment: .leading, spacing: 2) {
-							Text("Premium RyukSign")
+							Text("Premium Feather")
 								.font(.headline)
 								.foregroundColor(.primary)
 							Text("Premium activated")
@@ -239,7 +239,7 @@ struct SourcesAddView: View {
 						Image(systemName: "crown.fill")
 							.foregroundColor(.yellow)
 						VStack(alignment: .leading, spacing: 2) {
-							Text("Premium RyukSign")
+							Text("Premium Feather")
 								.font(.headline)
 								.foregroundColor(.primary)
 							Text("Redeem API key for premium repos")

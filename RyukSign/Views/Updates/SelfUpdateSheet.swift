@@ -183,7 +183,7 @@ struct SelfUpdateSheet: View {
 
 	private var _actions: some View {
 		VStack(spacing: 10) {
-			Label(.localized("Sign with the certificate you first installed RyukSign with, or iOS won't update it in place."), systemImage: "info.circle")
+			Label(.localized("Sign with the certificate you first installed Feather with, or iOS won't update it in place."), systemImage: "info.circle")
 				.font(.caption)
 				.foregroundStyle(.secondary)
 				.frame(maxWidth: .infinity, alignment: .leading)

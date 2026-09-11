@@ -5356,7 +5356,7 @@
         }
       }
     },
-    "A previous RyukSign premium activation was found on this device. Would you like to restore your premium repositories?" : {
+    "A previous Feather premium activation was found on this device. Would you like to restore your premium repositories?" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -8146,7 +8146,7 @@
         }
       }
     },
-    "Anything outside RyukSign's own folders, including files you added yourself. The app database is locked so it can't be deleted here." : {
+    "Anything outside Feather's own folders, including files you added yourself. The app database is locked so it can't be deleted here." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -8170,7 +8170,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anything outside RyukSign's own folders, including files you added yourself. The app database is locked so it can't be deleted here."
+            "value" : "Anything outside Feather's own folders, including files you added yourself. The app database is locked so it can't be deleted here."
           }
         },
         "es" : {
@@ -9188,7 +9188,7 @@
         }
       }
     },
-    "Applies to RyukSign premium repositories only." : {
+    "Applies to Feather premium repositories only." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -9212,7 +9212,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Applies to RyukSign premium repositories only."
+            "value" : "Applies to Feather premium repositories only."
           }
         },
         "es" : {
@@ -17145,7 +17145,7 @@
         }
       }
     },
-    "Created %@ · RyukSign %@" : {
+    "Created %@ · Feather %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -17169,7 +17169,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Created %1$@ · RyukSign %2$@"
+            "value" : "Created %1$@ · Feather %2$@"
           }
         },
         "es" : {
@@ -22764,7 +22764,7 @@
         }
       }
     },
-    "Enter your RyukSign API key to unlock premium repositories." : {
+    "Enter your Feather API key to unlock premium repositories." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -28814,7 +28814,7 @@
         }
       }
     },
-    "Hooks via CydiaSubstrate. The app doesn't include it, so RyukSign adds ElleKit (a Substrate replacement) automatically when signing." : {
+    "Hooks via CydiaSubstrate. The app doesn't include it, so Feather adds ElleKit (a Substrate replacement) automatically when signing." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -28891,7 +28891,7 @@
         }
       }
     },
-    "Icons and web data RyukSign downloaded. Rebuilt as you browse." : {
+    "Icons and web data Feather downloaded. Rebuilt as you browse." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -28915,7 +28915,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Icons and web data RyukSign downloaded. Rebuilt as you browse."
+            "value" : "Icons and web data Feather downloaded. Rebuilt as you browse."
           }
         },
         "es" : {
@@ -34864,7 +34864,7 @@
         }
       }
     },
-    "Keeps the server reachable while RyukSign is in the background by playing silent audio. This noticeably increases battery drain — turn it off when you're done transferring." : {
+    "Keeps the server reachable while Feather is in the background by playing silent audio. This noticeably increases battery drain — turn it off when you're done transferring." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -38640,7 +38640,7 @@
         }
       }
     },
-    "Needs CydiaSubstrate. The app doesn't include it, so RyukSign adds ElleKit automatically when signing." : {
+    "Needs CydiaSubstrate. The app doesn't include it, so Feather adds ElleKit automatically when signing." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -46641,7 +46641,7 @@
         }
       }
     },
-    "Premium RyukSign" : {
+    "Premium Feather" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -50209,7 +50209,7 @@
         }
       }
     },
-    "Reopen RyukSign to keep the server reachable." : {
+    "Reopen Feather to keep the server reachable." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -50286,7 +50286,7 @@
         }
       }
     },
-    "Reopen the Save to Files picker at the last folder you used instead of always starting at the RyukSign documents folder." : {
+    "Reopen the Save to Files picker at the last folder you used instead of always starting at the Feather documents folder." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -50310,7 +50310,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reopen the Save to Files picker at the last folder you used instead of always starting at the RyukSign documents folder."
+            "value" : "Reopen the Save to Files picker at the last folder you used instead of always starting at the Feather documents folder."
           }
         },
         "es" : {
@@ -53675,7 +53675,7 @@
         }
       }
     },
-    "RyukSign" : {
+    "Feather" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -53752,7 +53752,7 @@
         }
       }
     },
-    "RyukSign is free software under the GPL-3.0 license, derived from Feather by claration. The complete corresponding source is available at the Source Code link above." : {
+    "Feather is free software under the GPL-3.0 license, derived from Feather by claration. The complete corresponding source is available at the Source Code link above." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -53829,7 +53829,7 @@
         }
       }
     },
-    "RyukSign unpacks the .deb and injects each dylib/framework and copies bundles automatically." : {
+    "Feather unpacks the .deb and injects each dylib/framework and copies bundles automatically." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -53906,7 +53906,7 @@
         }
       }
     },
-    "RyukSign will restart to apply the backup." : {
+    "Feather will restart to apply the backup." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -53930,7 +53930,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "RyukSign will restart to apply the backup."
+            "value" : "Feather will restart to apply the backup."
           }
         },
         "es" : {
@@ -58827,7 +58827,7 @@
         }
       }
     },
-    "Sign with the certificate you first installed RyukSign with, or iOS won't update it in place." : {
+    "Sign with the certificate you first installed Feather with, or iOS won't update it in place." : {
       "extractionState" : "stale",
       "localizations" : {
         "ar" : {
@@ -58851,7 +58851,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign with the certificate you first installed RyukSign with, or iOS won't update it in place."
+            "value" : "Sign with the certificate you first installed Feather with, or iOS won't update it in place."
           }
         },
         "es" : {
@@ -65974,7 +65974,7 @@
         }
       }
     },
-    "This file isn't a valid RyukSign backup." : {
+    "This file isn't a valid Feather backup." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -65998,7 +65998,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This file isn't a valid RyukSign backup."
+            "value" : "This file isn't a valid Feather backup."
           }
         },
         "es" : {
@@ -66691,7 +66691,7 @@
         }
       }
     },
-    "This will remove all RyukSign premium repositories and clear your activation. You will need a new key to reactivate." : {
+    "This will remove all Feather premium repositories and clear your activation. You will need a new key to reactivate." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -69176,7 +69176,7 @@
         }
       }
     },
-    "used by RyukSign" : {
+    "used by Feather" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -69200,7 +69200,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "used by RyukSign"
+            "value" : "used by Feather"
           }
         },
         "es" : {
@@ -72617,7 +72617,7 @@
         }
       }
     },
-    "RyukSign will set this" : {
+    "Feather will set this" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -72641,7 +72641,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "RyukSign will set this"
+            "value" : "Feather will set this"
           }
         },
         "es" : {

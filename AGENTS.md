@@ -265,6 +265,11 @@ must survive every merge:
 |------|--------|
 | `project.pbxproj` | Drop `RyukSignWidgetExtension` native target, 4 widget configs, 2 test configs, empty Embed Foundation Extensions phase, and the orphan test Release-distribution config |
 | `project.pbxproj` | `PRODUCT_BUNDLE_IDENTIFIER` → `slowie.anoxclan.com` (4 occurrences) |
+| `project.pbxproj` | `INFOPLIST_KEY_CFBundleDisplayName` → `Feather` (4 occurrences) |
+| `project.pbxproj` | `ONLY_ACTIVE_ARCH = NO` in both Debug configs; `= YES` added to both Release configs |
+| `ServerInstaller+TLS.swift` | `app.threadPool` → 4 threads (1 starves `streamFile` IO) |
+| `ServerInstaller.swift` | Answer `HEAD` from file metadata before `streamFile` (installd sends 2 HEADs first) |
+| English prose | `RyukSign` → `Feather` in user-facing strings only — 27 Swift `.localized`/`Text` literals + 21 keys and 10 `en` values in `Localizable.xcstrings` |
 | `project.pbxproj` | Remove all `"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]"` lines |
 | `OptionsManager.swift` | Add `post_removeOlderVersion: Bool` field + decoder line + default value |
 | `Storage+Signed.swift` | Append `signedApps(matchingIdentifier:excludingUUID:)` and `deleteSigned(matchingIdentifier:excludingUUID:)` |
@@ -272,6 +277,35 @@ must survive every merge:
 | `TweaksView.swift` | `allowedContentTypes: [.dylib, .deb, .bundle]` |
 | `TweakDetailView.swift` | `allowedContentTypes: [.dylib, .deb, .bundle]` (2 spots) |
 | `Info.plist` | Remove `NSLocalNetworkUsageDescription` key + value |
-| `MARKETING_VERSION` | Bump to `2.9.9` (4 build configs) |
+| `MARKETING_VERSION` | Track upstream (currently `3.0.0`) in 4 build configs |
 | Files | Delete `RyukSignWidgetExtension/` tree and `RyukSignTests/RyukSignTests.swift` |
 | Build phase | Keep "Build FilePickerFix" `PBXShellScriptBuildPhase` for `Tweaks/FilePickerFix/FilePickerFix.m` |
+
+### Display name rename — what must NOT be touched
+
+The app is displayed as **Feather**, but only in *user-facing English prose*. A
+blind `RyukSign` → `Feather` replace will break the app. Never rename:
+
+- **`UserDefaults` / `@AppStorage` keys** — `RyukSign.autoShowSigningLogs`,
+  `RyukSign.vault.*`, `RyukSign.archiveBackend`, `RyukSign.premiumSourceHosts`,
+  `RyukSign.premiumFilter.*`, `RyukSign.useLastExportLocation`,
+  `RyukSign.importFolderBookmark.*`, `RyukSign.importFolderName.*`,
+  `RyukSign.excludedSourceIdentifiers`, `RyukSign.defaultImportFolder*`.
+  Renaming orphans every stored setting.
+- **`IdentityVault.swift`** Application Support directory `"RyukSign"` —
+  renaming strands saved identities.
+- **Remote endpoints** — `faroukbmiled/RyukSign` (self-update repo, repos.json,
+  app-repo.json, GitHub/license URLs).
+- **Backup format** — `.ryukbackup` extension and `RyukSign-Backup-` prefix;
+  changing either makes existing backups unreadable.
+- **Attribution in `AboutView.swift`** — the GPL-3.0 notice ("derived from
+  Feather by claration") and the "RyukSign Developer" credit. GPL-3.0 requires
+  preserving these.
+
+Non-English translations in `Localizable.xcstrings` still say RyukSign by
+choice — only the 21 renamed keys and their 10 `en` values were changed.
+
+When editing `Localizable.xcstrings`, **do not** round-trip it through
+`json.dump` — Xcode writes `"key" : {` (space before the colon) and Python
+writes `"key": {`, which reformats all ~50k lines and guarantees a conflict on
+every future merge. Rewrite the specific key/value lines as text instead.

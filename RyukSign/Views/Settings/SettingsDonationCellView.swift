@@ -21,7 +21,7 @@ struct SettingsDonationCellView: View {
 					.padding(.top, 12)
 
 				VStack(spacing: 4) {
-					Text("RyukSign")
+					Text("Feather")
 						.font(.title3.bold())
 					Text(.localized("A modified version of Feather, by Ryuk."))
 						.font(.subheadline)

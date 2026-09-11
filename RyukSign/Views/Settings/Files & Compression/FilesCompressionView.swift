@@ -43,7 +43,7 @@ struct FilesCompressionView: View {
 			Section {
 				Toggle(.localized("Remember Last Export Location"), systemImage: "clock.arrow.circlepath", isOn: $_useLastExportLocation)
 			} footer: {
-				Text(.localized("Reopen the Save to Files picker at the last folder you used instead of always starting at the RyukSign documents folder."))
+				Text(.localized("Reopen the Save to Files picker at the last folder you used instead of always starting at the Feather documents folder."))
 			}
 
 			Section {

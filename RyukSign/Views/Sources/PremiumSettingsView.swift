@@ -26,7 +26,7 @@ struct PremiumSettingsView: View {
 
 	// MARK: Body
 	var body: some View {
-		NBList(.localized("Premium RyukSign"), displayMode: .inline) {
+		NBList(.localized("Premium Feather"), displayMode: .inline) {
 			_statusSection
 			_filterSection
 			_manageSection
@@ -40,7 +40,7 @@ struct PremiumSettingsView: View {
 			}
 			Button(String.localized("Cancel"), role: .cancel) { }
 		} message: {
-			Text(String.localized("This will remove all RyukSign premium repositories and clear your activation. You will need a new key to reactivate."))
+			Text(String.localized("This will remove all Feather premium repositories and clear your activation. You will need a new key to reactivate."))
 		}
 		.alert(String.localized("Error"), isPresented: Binding(get: { _errorMessage != nil }, set: { if !$0 { _errorMessage = nil } })) {
 			Button(String.localized("Contact %@", arguments: RyukSignAPI.telegramUsername)) {

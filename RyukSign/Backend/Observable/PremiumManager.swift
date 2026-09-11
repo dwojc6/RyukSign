@@ -137,7 +137,7 @@ final class PremiumManager: ObservableObject {
 			case .timedOut:
 				throw PremiumError.message("Request timed out. Please check your connection and try again.")
 			case .cannotFindHost, .cannotConnectToHost:
-				throw PremiumError.message("Cannot connect to RyukSign server. Please try again later.")
+				throw PremiumError.message("Cannot connect to Feather server. Please try again later.")
 			default:
 				throw PremiumError.message("Network error: \(error.localizedDescription)")
 			}
@@ -161,7 +161,7 @@ final class PremiumManager: ObservableObject {
 		case 422:
 			throw PremiumError.message(detail ?? "Request validation failed.")
 		case 500...599:
-			throw PremiumError.message("RyukSign server is currently unavailable (Error \(http.statusCode)). Please try again later.")
+			throw PremiumError.message("Feather server is currently unavailable (Error \(http.statusCode)). Please try again later.")
 		default:
 			throw PremiumError.message("Unexpected error (HTTP \(http.statusCode)).")
 		}

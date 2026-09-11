@@ -87,6 +87,19 @@ class ServerInstaller: Identifiable, ObservableObject {
 					return Response(status: .notFound)
 				}
 
+				// Vapor routes HEAD through the GET handler, and installd sends two HEADs before
+				// the real GET. Streaming for those hands a file read to the (single-thread) IO pool
+				// whose body is then discarded for HEAD, so the read never drains and the pool is
+				// starved by the time the GET arrives. Answer HEAD from metadata instead.
+				if req.method == .HEAD {
+					let size = (try? FileManager.default.attributesOfItem(atPath: packageUrl.path)[.size] as? Int) ?? nil
+					var headers = HTTPHeaders()
+					headers.add(name: .contentType, value: "application/octet-stream")
+					headers.add(name: .acceptRanges, value: "bytes")
+					if let size { headers.add(name: .contentLength, value: String(size)) }
+					return Response(status: .ok, version: req.version, headers: headers)
+				}
+
 				self._updateStatus(.sendingPayload)
 
 				return req.fileio.streamFile(

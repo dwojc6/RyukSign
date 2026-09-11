@@ -24,7 +24,9 @@ extension ServerInstaller {
 	
 	func setupApp(port: Int) throws -> Application {
 		let app = Application(Self.env)
-		app.threadPool = .init(numberOfThreads: 1)
+		// streamFile reads run on this pool; a single thread means one stalled or undrained
+		// transfer blocks every later request's file IO, including the payload GET.
+		app.threadPool = .init(numberOfThreads: 4)
 		
 		if getServerMethod() != 1 {
 			if let tls = try tls() {
