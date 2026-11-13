@@ -148,7 +148,17 @@ extension CertificatesView {
 		}
 		Divider()
 		Button(.localized("Check Revokage"), systemImage: "person.text.rectangle") {
-			Storage.shared.revokagedCertificate(for: cert)
+			Storage.shared.revokagedCertificate(for: cert) { status, error in
+				if let error {
+					Toast.error(error)
+				} else if status == 0 {
+					Toast.success(.localized("Certificate is not revoked"))
+				} else if status == 1 {
+					Toast.error(.localized("Certificate is revoked"))
+				} else {
+					Toast.error(.localized("Certificate revocation status is unknown"))
+				}
+			}
 		}
 	}
 }

@@ -50,6 +50,9 @@ struct SigningView: View {
 	
 	init(app: AppInfoPresentable) {
 		self.app = app
+		let options = OptionsManager.shared.options.resolved(for: app)
+		__temporaryOptions = State(initialValue: options)
+		_appIcon = State(initialValue: options.appIconData.flatMap { UIImage(data: $0) })
 		let storedCert = UserDefaults.standard.integer(forKey: "feather.selectedCert")
 		__temporaryCertificate = State(initialValue: storedCert)
 	}
@@ -144,7 +147,6 @@ struct SigningView: View {
 					.presentationDragIndicator(.visible)
 			}
 		}
-		.onAppear { _temporaryOptions = _temporaryOptions.resolved(for: app) }
 		.onDisappear { UIApplication.shared.endEditing() }
     }
 }

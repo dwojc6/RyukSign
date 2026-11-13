@@ -114,6 +114,8 @@ struct SigningCustomizationView: View {
 				}
 			}
 			.copyableText(_displayedDescription ?? "")
+		} footer: {
+			Text(.localized("Icon, name, and identifier changes are remembered after signing and reused for new versions of this app."))
 		}
 	}
 

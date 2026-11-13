@@ -49,6 +49,8 @@ struct Options: Codable, Equatable {
 	
 	/// App name
 	var appName: String?
+	/// Remembered custom icon for this app; never part of the global signing defaults.
+	var appIconData: Data? = nil
 	/// App version
 	var appVersion: String?
 	/// App bundle identifer
@@ -263,6 +265,7 @@ extension Options {
 		let c = try decoder.container(keyedBy: CodingKeys.self)
 		let d = Options.defaultOptions
 
+		appIconData = try c.decodeIfPresent(Data.self, forKey: .appIconData)
 		appName = try c.decodeIfPresent(String.self, forKey: .appName)
 		appVersion = try c.decodeIfPresent(String.self, forKey: .appVersion)
 		appIdentifier = try c.decodeIfPresent(String.self, forKey: .appIdentifier)

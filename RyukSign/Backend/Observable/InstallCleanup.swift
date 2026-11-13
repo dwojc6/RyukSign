@@ -23,19 +23,22 @@ enum InstallCleanup {
 	/// Only safe once the install UI is gone.
 	static func flush() {
 		let uuids = _pending
-		guard !uuids.isEmpty else { return }
 		_pending = []
 
 		let defaults = UserDefaults.standard
 
-		if defaults.bool(forKey: deleteKey) {
+		if !uuids.isEmpty, defaults.bool(forKey: deleteKey) {
 			let apps = Storage.shared.getAllApps().filter { uuids.contains($0.uuid ?? "") }
 			Storage.shared.deleteApps(apps)
 		}
 
-		if defaults.bool(forKey: clearCacheKey) {
+		if !uuids.isEmpty, defaults.bool(forKey: clearCacheKey) {
 			StorageManager.purgeCaches()
 		}
+
+		// A completed install is a safe boundary for removing abandoned app,
+		// certificate, and Web Manager inbox entries.
+		StorageManager.shared.clearLeftovers()
 	}
 
 	private static var _pending: [String] {

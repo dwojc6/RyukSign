@@ -7,6 +7,7 @@
 
 import Foundation.NSURL
 import UIKit.UIImage
+import NimbleExtensions
 import Zsign
 import NimbleJSON
 import AltSourceKit
@@ -62,7 +63,7 @@ enum FR {
 
 			let handler = SigningHandler(app: app, options: options)
 			handler.appCertificate = certificate
-			handler.appIcon = icon
+			handler.appIcon = icon ?? options.appIconData.flatMap { UIImage(data: $0) }
 
 			do {
 				try await handler.copy()
@@ -75,6 +76,13 @@ enum FR {
 
 				log.success(.localized("Signed successfully"))
 				await MainActor.run {
+					if let identifier = app.originalIdentifier ?? app.identifier, !identifier.isEmpty {
+						AppCustomization(
+							name: options.appName,
+							identifier: options.appIdentifier,
+							iconData: handler.appIcon?.resize(512, 512).pngData()
+						).save(for: identifier)
+					}
 					completion(.success(signed))
 				}
 			} catch {

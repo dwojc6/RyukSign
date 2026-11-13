@@ -184,7 +184,7 @@ struct BatchSignView: View {
 		let identifier = passthrough ? app.identifier : (resolved.appIdentifier ?? app.identifier)
 		let isRenamed = identifier != app.identifier
 		let isCustomized = !passthrough && (app.uuid.map { _overrides[$0] != nil } ?? false)
-		let icon = passthrough ? nil : app.uuid.flatMap { _icons[$0] }
+		let icon = passthrough ? nil : _customIcon(for: app)
 
 		HStack(spacing: NBSpacing.row) {
 			if let icon {
@@ -307,9 +307,14 @@ struct BatchSignView: View {
 		)
 	}
 
+	private func _customIcon(for app: AppInfoPresentable) -> UIImage? {
+		app.uuid.flatMap { _icons[$0] }
+			?? _resolved(for: app).appIconData.flatMap { UIImage(data: $0) }
+	}
+
 	private func _icon(for app: AppInfoPresentable) -> Binding<UIImage?> {
 		Binding(
-			get: { app.uuid.flatMap { _icons[$0] } },
+			get: { _customIcon(for: app) },
 			set: { newValue in
 				guard let uuid = app.uuid else { return }
 				_icons[uuid] = newValue

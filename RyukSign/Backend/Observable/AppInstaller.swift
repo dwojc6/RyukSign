@@ -36,8 +36,13 @@ final class AppInstaller: ObservableObject {
 	private var _statusObserver: AnyCancellable?
 	private var _completion: ((Result<Outcome, Error>) -> Void)?
 	private var _hasFinished = false
+	private var _didNotifyInstalling = false
 	private var _declineObserver: NSObjectProtocol?
 	private var _declineCheck: DispatchWorkItem?
+
+	/// Called once the OTA payload has been handed to installd. The install may
+	/// still be running, but the caller can safely start preparing the next app.
+	var onInstalling: (() -> Void)?
 
 	var fallbackPageURL: URL? { _server?.pageEndpoint }
 
@@ -166,6 +171,9 @@ final class AppInstaller: ObservableObject {
 			_disarmDeclineWatch()
 		case .installing where _installationMethod == 0:
 			_startProgressPolling()
+			guard !_didNotifyInstalling else { break }
+			_didNotifyInstalling = true
+			onInstalling?()
 		case .completed(let result):
 			_progressTask?.cancel()
 			_progressTask = nil

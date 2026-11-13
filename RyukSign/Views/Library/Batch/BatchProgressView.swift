@@ -143,7 +143,9 @@ struct BatchProgressView: View {
 	/// swap, otherwise every phase change re lays out the whole list.
 	@ViewBuilder
 	private func _row(for item: BatchItem) -> some View {
-		let isInstalling = runner.phase == .installing && item.state == .working
+		let isInstalling = runner.phase == .installing && item.state == .working && item.installer != nil
+		let isCurrent = runner.items.indices.contains(runner.currentIndex)
+			&& runner.items[runner.currentIndex].id == item.id
 
 		HStack(spacing: NBSpacing.row) {
 			FRAppIconView(app: item.installable, size: 44)
@@ -153,7 +155,7 @@ struct BatchProgressView: View {
 					.font(.headline)
 					.lineLimit(1)
 
-				if isInstalling, let installer = runner.currentInstaller {
+				if isInstalling, let installer = item.installer {
 					BatchInstallStatusView(installer: installer)
 				} else {
 					Text(_subtitle(for: item))
@@ -164,7 +166,7 @@ struct BatchProgressView: View {
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
 
-			if isInstalling {
+			if isInstalling && isCurrent {
 				Button(.localized("Skip"), action: runner.skipCurrentInstall)
 					.font(.subheadline.weight(.medium))
 					.buttonStyle(.bordered)

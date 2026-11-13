@@ -147,6 +147,15 @@ final class StorageManager: ObservableObject {
 		refresh()
 	}
 
+	/// Removes storage entries that no longer have a matching library record.
+	/// This is synchronous because it is used when an install flow is being
+	/// retired and the caller must not leave those entries behind.
+	func clearLeftovers() {
+		StorageScanner.clear(.leftovers, _librarySnapshot())
+		entries.removeAll()
+		refresh()
+	}
+
 	private func _librarySnapshot() -> LibrarySnapshot {
 		let storage = Storage.shared
 

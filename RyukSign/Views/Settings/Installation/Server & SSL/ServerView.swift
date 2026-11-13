@@ -53,7 +53,7 @@ struct ServerView: View {
 	private let _serverMethods: [String] = [.localized("Fully Local"), .localized("Semi Local")]
 	
 	private let _dataService = NBFetchService()
-	private let _serverPackUrl = "https://certs.neelyha.tk/pack.json"
+	private let _serverPackUrl = "https://certs.slowie.org/pack.json"
 	
 	// MARK: Body
 	var body: some View {

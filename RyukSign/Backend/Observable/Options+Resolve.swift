@@ -24,6 +24,13 @@ extension Options {
 			options.appName = newName
 		}
 
+		if let originalIdentifier = app.originalIdentifier ?? app.identifier,
+		   let customization = AppCustomization.load(for: originalIdentifier) {
+			options.appName = customization.name ?? options.appName
+			options.appIdentifier = customization.identifier ?? options.appIdentifier
+			options.appIconData = customization.iconData
+		}
+
 		if options.tweakInjections == nil {
 			options.tweakInjections = Options.autoInjectSpecs(for: app)
 		}
@@ -33,6 +40,7 @@ extension Options {
 
 	/// Drops everything customized for one app: identity, entitlements selection, Info.plist edits and tweaks.
 	mutating func resetPerApp(for app: AppInfoPresentable) {
+		appIconData = nil
 		appName = nil
 		appIdentifier = nil
 		appVersion = nil
@@ -45,6 +53,7 @@ extension Options {
 	/// Saved options minus the per-app fields, so a batch cannot hand every app one identity.
 	static var batchBase: Options {
 		var options = OptionsManager.shared.options
+		options.appIconData = nil
 		options.appName = nil
 		options.appIdentifier = nil
 		options.appVersion = nil

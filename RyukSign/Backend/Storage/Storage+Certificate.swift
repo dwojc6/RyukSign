@@ -58,19 +58,31 @@ extension Storage {
 		return results[index]
 	}
 	
-	func revokagedCertificate(for cert: CertificatePair) {
-		guard !cert.revoked else { return }
-		
+	func revokagedCertificate(
+		for cert: CertificatePair,
+		completion: ((Int32, String?) -> Void)? = nil
+	) {
+		guard !cert.revoked else {
+			completion?(1, nil)
+			return
+		}
+		guard let provision = getFile(.provision, from: cert),
+		      let certificate = getFile(.certificate, from: cert) else {
+			completion?(2, .localized("Certificate files could not be found."))
+			return
+		}
+
 		Zsign.checkRevokage(
-			provisionPath: Storage.shared.getFile(.provision, from: cert)?.path ?? "",
-			p12Path: Storage.shared.getFile(.certificate, from: cert)?.path ?? "",
+			provisionPath: provision.path,
+			p12Path: certificate.path,
 			p12Password: cert.password ?? ""
-		) { (status, _, _) in
-			if status == 1 {
-				DispatchQueue.main.async {
+		) { status, _, error in
+			DispatchQueue.main.async {
+				if !cert.isDeleted, cert.managedObjectContext != nil, status == 1 {
 					cert.revoked = true
 					self.saveContext()
 				}
+				completion?(status, error)
 			}
 		}
 	}
