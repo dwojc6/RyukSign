@@ -54,6 +54,13 @@ struct RyukSignApp: App {
         if #available(iOS 19.0, *) {
             UserDefaults.standard.set(true, forKey: "com.apple.SwiftUI.IgnoreSolariumLinkedOnCheck")
         }
+
+        // Hosted UIKit lists skip scroll edge tracking.
+        if #unavailable(iOS 26) {
+            let appearance = UITabBarAppearance()
+            appearance.configureWithDefaultBackground()
+            UITabBar.appearance().scrollEdgeAppearance = appearance
+        }
     }
     
     var body: some Scene {
@@ -110,11 +117,12 @@ struct RyukSignApp: App {
                 UIApplication.topViewController()?.view.window?.tintColor = UIColor(Color.userTint)
             }
             .onChange(of: scenePhase) { newPhase in
-                if newPhase == .active {
-                    Task { @MainActor in
-                        SourcesViewModel.shared.resetLoadingState()
-                    }
+                if newPhase == .active, UserDefaults.standard.object(forKey: AppUpdateChecker.launchCheckKey) as? Bool ?? true {
+                    Task { await SourcesViewModel.shared.refreshStale(Storage.shared.getSources()) }
                 }
+            }
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in
+                DuoDisplay.refreshSupportedOrientations()
             }
             .task {
                 await selfUpdate.checkOnLaunch()
@@ -222,7 +230,15 @@ struct RyukSignApp: App {
 				let fullPath = url.validatedScheme(after: "/install/"),
 				let downloadURL = URL(string: fullPath)
 			{
-				_ = DownloadManager.shared.startDownload(from: downloadURL)
+				UIAlertController.showAlertWithCancel(
+					title: .localized("Install"),
+					message: .localized("Do you want to download and install this file?") + "\n\n\(downloadURL)",
+					actions: [
+						UIAlertAction(title: .localized("Install"), style: .default) { _ in
+							_ = DownloadManager.shared.startDownload(from: downloadURL)
+						}
+					]
+				)
 			}
 		} else {
 			let ext = url.pathExtension.lowercased()
@@ -380,6 +396,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, DownloadManager.ErrorDelegat
 		StorageManager.purgeStaleTemporary()
 		InstallCleanup.flush()
 		_addDefaultCertificates()
+		FR.refreshSSLCertificatesIfStale()
 		_registerBackgroundTasks()
 
 		// Idempotent, no-op after first run.
@@ -390,6 +407,13 @@ class AppDelegate: NSObject, UIApplicationDelegate, DownloadManager.ErrorDelegat
 		return true
 	}
 	
+	func application(
+		_ application: UIApplication,
+		supportedInterfaceOrientationsFor window: UIWindow?
+	) -> UIInterfaceOrientationMask {
+		DuoDisplay.supportedOrientations(for: window)
+	}
+
 	// MARK: - DownloadManager.ErrorDelegate
 	
 	func showUIErrorMessage(title: String, message: String) {

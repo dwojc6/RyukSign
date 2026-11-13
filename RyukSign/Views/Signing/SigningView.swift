@@ -210,22 +210,10 @@ extension SigningView {
 				let finish = {
 					if
 						_temporaryOptions.post_removeOlderVersion,
-						let identifier = _temporaryOptions.appIdentifier ?? app.identifier,
-						!identifier.isEmpty
+						let identifier = signed.identifier, !identifier.isEmpty,
+						let uuid = signed.uuid
 					{
-						// Exclude the just-signed row so we never delete what we just added.
-						// The new row was inserted with date = Date() by addToDatabase(),
-						// so the newest signed entry matching this bundle id is the one
-						// we just produced.
-						let newestUUID = Storage.shared
-							.signedApps(matchingIdentifier: identifier)
-							.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
-							.first?
-							.uuid
-						Storage.shared.deleteSigned(
-							matchingIdentifier: identifier,
-							excludingUUID: newestUUID
-						)
+						Storage.shared.deleteSigned(matchingIdentifier: identifier, excludingUUID: uuid)
 					}
 
 					if

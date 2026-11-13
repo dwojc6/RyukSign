@@ -6,7 +6,7 @@
 //
 
 import Foundation
-import Zsign
+import ZsignC
 import UIKit
 import OSLog
 
@@ -117,12 +117,18 @@ final class SigningHandler: NSObject {
 			try await _locateMachosAndChangeToSDK26(for: movedAppPath)
 		}
 
+		// Must run after Liquid Glass, which lowers the SDK to 26.0.
+		if _options.experiment_supportIPhoneDuo {
+			SigningLog.shared.info(.localized("Patching for iPhone Duo"))
+			try await _locateMachosAndChangeForIPhoneDuo(for: movedAppPath)
+		}
+
 		let hasTweakSpecs = !(_options.tweakInjections ?? []).filter { $0.enabled }.isEmpty
 		if _options.experiment_replaceSubstrateWithEllekit {
 			SigningLog.shared.info(.localized("Injecting tweaks"))
 			try await _inject(for: movedAppPath, with: _options)
 		} else {
-			if !_options.injectionFiles.isEmpty || hasTweakSpecs || _options.fixFilePicker {
+			if !_options.injectionFiles.isEmpty || hasTweakSpecs || _options.fixFilePicker || _options.blockSandboxEscape {
 				SigningLog.shared.info(.localized("Injecting tweaks"))
 				try await _inject(for: movedAppPath, with: _options)
 			}
@@ -130,6 +136,10 @@ final class SigningHandler: NSObject {
 		
 		// iOS "26" (19) needs special treatment
 		try await _locateMachosAndFixupArm64eSlice(for: movedAppPath)
+
+		if _options.removeAppGroups {
+			try _removeAppGroups()
+		}
 
 		if _options.keychainIsolation {
 			try await _isolateKeychainGroups(for: movedAppPath)
@@ -196,6 +206,7 @@ final class SigningHandler: NSObject {
 				appIcon: bundle?.iconFileName,
 				appDescription: _appDescription
 			) { signed in
+				AppOrigins.shared.copy(from: self._app.uuid, to: self._uuid)
 				Logger.signing.info("[\(self._uuid)] Added to database (original ID: \(self._originalBundleIdentifier ?? "nil"), current ID: \(bundle?.bundleIdentifier ?? "nil"))")
 				continuation.resume(returning: signed)
 			}
@@ -237,13 +248,26 @@ extension SigningHandler {
 		guard !isolated.isEmpty else { return }
 
 		entitlements["keychain-access-groups"] = isolated
+		try _useEntitlements(entitlements)
 
+		SigningLog.shared.info(.localized("Isolating keychain to %@", arguments: isolated.joined(separator: ", ")))
+	}
+
+	private func _removeAppGroups() throws {
+		let key = "com.apple.security.application-groups"
+		guard let entitlements = _baseEntitlements(), entitlements[key] != nil else { return }
+
+		entitlements.removeObject(forKey: key)
+		try _useEntitlements(entitlements)
+
+		SigningLog.shared.info(.localized("Removed App Group entitlements"))
+	}
+
+	private func _useEntitlements(_ entitlements: NSDictionary) throws {
 		let entitlementsURL = _uniqueWorkDir.appendingPathComponent("entitlements.plist")
 		let data = try PropertyListSerialization.data(fromPropertyList: entitlements, format: .xml, options: 0)
 		try data.write(to: entitlementsURL)
 		_options.appEntitlementsFile = entitlementsURL
-
-		SigningLog.shared.info(.localized("Isolating keychain to %@", arguments: isolated.joined(separator: ", ")))
 	}
 
 	private func _baseEntitlements() -> NSMutableDictionary? {
@@ -487,6 +511,12 @@ extension SigningHandler {
 	private func _locateMachosAndChangeToSDK26(for app: URL) async throws {
 		if let url = Bundle(url: app)?.executableURL {
 			LCPatchMachOForSDK26(app.appendingPathComponent(url.relativePath).relativePath)
+		}
+	}
+
+	private func _locateMachosAndChangeForIPhoneDuo(for app: URL) async throws {
+		if let url = Bundle(url: app)?.executableURL {
+			SigningLog.shared.info(LCPatchMachOForIPhoneDuo(app.appendingPathComponent(url.relativePath).relativePath))
 		}
 	}
 	

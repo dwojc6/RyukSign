@@ -67,12 +67,7 @@ final class BatchJobRunner: ObservableObject {
 	private let _resignsSigned: Bool
 	private var _cancelled = false
 	private var _started = false
-	private enum InstallWait {
-		case installing
-		case finished(Result<Void, Error>)
-	}
-	private var _installContinuations: [Int: CheckedContinuation<InstallWait, Never>] = [:]
-	private var _pendingInstallations = 0
+	private var _installContinuations: [Int: CheckedContinuation<Void, Never>] = [:]
 	private var _allInstallationsContinuation: CheckedContinuation<Void, Never>?
 	private var _activeInstallers: [Int: AppInstaller] = [:]
 
@@ -143,7 +138,7 @@ final class BatchJobRunner: ObservableObject {
 		isCancelled = true
 		_activeInstallers.values.forEach { $0.stop() }
 		_activeInstallers.removeAll()
-		_installContinuations.values.forEach { $0.resume(returning: .finished(.success(()))) }
+		_installContinuations.values.forEach { $0.resume() }
 		_installContinuations.removeAll()
 		_allInstallationsContinuation?.resume()
 		_allInstallationsContinuation = nil
@@ -155,15 +150,10 @@ final class BatchJobRunner: ObservableObject {
 
 	/// A declined iOS install prompt leaves the status pending forever, with nothing else to wake it.
 	func skipCurrentInstall() {
-		guard let index = _installContinuations.keys.first else { return }
-		_activeInstallers[index]?.stop()
-		items[index].state = .skipped
-		_resumeInstall(index: index, with: .finished(.success(())))
-		_pendingInstallations -= 1
-		if _pendingInstallations == 0 {
-			_allInstallationsContinuation?.resume()
-			_allInstallationsContinuation = nil
-		}
+		let index = currentIndex
+		guard let installer = _activeInstallers[index] else { return }
+		installer.stop()
+		_completeInstall(index: index, outcome: .success(.cancelled))
 	}
 
 	// MARK: Phases
@@ -201,18 +191,10 @@ final class BatchJobRunner: ObservableObject {
 
 				if
 					options.post_removeOlderVersion,
-					let identifier = options.appIdentifier ?? app.identifier,
-					!identifier.isEmpty
+					let identifier = signed.identifier, !identifier.isEmpty,
+					let uuid = signed.uuid
 				{
-					let newestUUID = Storage.shared
-						.signedApps(matchingIdentifier: identifier)
-						.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
-						.first?
-						.uuid
-					Storage.shared.deleteSigned(
-						matchingIdentifier: identifier,
-						excludingUUID: newestUUID
-					)
+					Storage.shared.deleteSigned(matchingIdentifier: identifier, excludingUUID: uuid)
 				}
 
 				if options.post_deleteAppAfterSigned, !app.isSigned {
@@ -242,45 +224,27 @@ final class BatchJobRunner: ObservableObject {
 			currentInstaller = installer
 			items[index].installer = installer
 			_activeInstallers[index] = installer
-			_pendingInstallations += 1
-
-			let result = await withCheckedContinuation { (continuation: CheckedContinuation<InstallWait, Never>) in
+			await withCheckedContinuation { continuation in
 				_installContinuations[index] = continuation
 				installer.onInstalling = { [weak self] in
-					self?._resumeInstall(index: index, with: .installing)
+					self?._installContinuations.removeValue(forKey: index)?.resume()
 				}
 				installer.start { [weak self] outcome in
 					self?._completeInstall(index: index, outcome: outcome)
 				}
 			}
-
-			guard !_cancelled else { return }
-
-			switch result {
-			case .installing:
-				continue
-			case .finished:
-				// The completion callback has already recorded the outcome.
-				continue
-			}
 		}
 
-		if _pendingInstallations > 0 {
-			await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+		if !_activeInstallers.isEmpty {
+			await withCheckedContinuation { continuation in
 				_allInstallationsContinuation = continuation
 			}
 		}
-		_activeInstallers.values.forEach { $0.stop() }
-		_activeInstallers.removeAll()
 		currentInstaller = nil
 	}
 
-	private func _resumeInstall(index: Int, with wait: InstallWait) {
-		guard let continuation = _installContinuations.removeValue(forKey: index) else { return }
-		continuation.resume(returning: wait)
-	}
-
 	private func _completeInstall(index: Int, outcome: Result<AppInstaller.Outcome, Error>) {
+		guard _activeInstallers.removeValue(forKey: index) != nil else { return }
 		if case .success(.cancelled) = outcome {
 			items[index].state = .skipped
 		} else {
@@ -293,9 +257,8 @@ final class BatchJobRunner: ObservableObject {
 			}
 		}
 
-		_resumeInstall(index: index, with: .finished(outcome.map { _ in () }))
-		_pendingInstallations -= 1
-		if _pendingInstallations == 0 {
+		_installContinuations.removeValue(forKey: index)?.resume()
+		if _activeInstallers.isEmpty {
 			_allInstallationsContinuation?.resume()
 			_allInstallationsContinuation = nil
 		}
