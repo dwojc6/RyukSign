@@ -32,31 +32,11 @@
     {
       "layers" : [
         {
-          "image-name" : "51106560.png",
-          "name" : "51106560",
-          "position" : {
-            "scale" : 2.8,
-            "translation-in-points" : [
-              -24.9,
-              -1.5
-            ]
-          }
-        },
-        {
-          "hidden" : false,
           "image-name" : "feather.png",
-          "name" : "feather",
-          "position" : {
-            "scale" : 1,
-            "translation-in-points" : [
-              0,
-              0
-            ]
-          }
+          "name" : "feather"
         },
         {
           "glass" : false,
-          "hidden" : false,
           "image-name" : "feather 5.png",
           "name" : "feather 5",
           "opacity" : 0.14
