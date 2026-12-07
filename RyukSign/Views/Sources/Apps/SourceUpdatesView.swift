@@ -273,6 +273,7 @@ struct UpdatePickerView: View {
 					}
 				} label: {
 					Image(systemName: "line.3.horizontal.decrease")
+						.accessibilityLabel(String.localized("Options"))
 				}
 			}
 		}
@@ -347,7 +348,7 @@ struct UpdatePickerView: View {
 				}
 			} else {
 				UpdateCapsuleButton {
-					DownloadManager.shared.startDownload(for: candidate.app)
+					DownloadManager.shared.startDownload(for: candidate.app, from: candidate.sourceID)
 					_dismiss()
 				}
 			}

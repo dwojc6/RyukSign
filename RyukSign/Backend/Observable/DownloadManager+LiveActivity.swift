@@ -10,6 +10,7 @@ import UserNotifications
 import BackgroundTasks
 import ActivityKit
 
+#if !targetEnvironment(macCatalyst)
 extension DownloadManager {
 	// MARK: - Live Activity Methods
 
@@ -83,8 +84,8 @@ extension DownloadManager {
 		})
 
 		let currentFileName = activeDownloads.count > 1
-			? "Multiple Downloads"
-			: (activeDownloads.first?.fileName ?? "Download")
+			? .localized("Multiple Downloads")
+			: (activeDownloads.first?.fileName ?? .localized("Download"))
 
 		let appNames = Array(allActivityDownloads.values.map { truncateAppName($0.fileName) })
 
@@ -226,8 +227,8 @@ extension DownloadManager {
 		let finishedDownloadingCount = finishedDownloadingIDs.count
 
 		let currentFileName = totalCount > 1
-			? "Multiple Downloads"
-			: (allActivityDownloads.values.first?.fileName ?? activeDownloads.first?.fileName ?? "Download")
+			? .localized("Multiple Downloads")
+			: (allActivityDownloads.values.first?.fileName ?? activeDownloads.first?.fileName ?? .localized("Download"))
 
 		let summary = DownloadProgressSummary(downloads.filter { !$0.onlyArchiving })
 		let isDownloading = summary.phase == .downloading
@@ -334,7 +335,7 @@ extension DownloadManager {
 			currentDownload: totalCount,
 			totalDownloads: totalCount,
 			overallProgress: 1.0,
-			currentFileName: completedNames.count > 1 ? "Multiple Downloads" : (completedNames.first ?? "Download"),
+			currentFileName: completedNames.count > 1 ? .localized("Multiple Downloads") : (completedNames.first ?? .localized("Download")),
 			appNames: completedNames,
 			totalBytesDownloaded: activity.content.state.totalBytesExpected,
 			totalBytesExpected: activity.content.state.totalBytesExpected,
@@ -393,3 +394,13 @@ extension DownloadManager {
 		}
 	}
 }
+#else
+// Mac has no Lock Screen or Dynamic Island to show Live Activities on.
+extension DownloadManager {
+	func startLiveActivityIfNeeded() {}
+	func updateLiveActivity(activeDownloads: [Download]) {}
+	func updateLiveActivityWithPausedState(activeDownloads: [Download]) {}
+	func endLiveActivity() {}
+	func dismissLiveActivityImmediately() {}
+}
+#endif

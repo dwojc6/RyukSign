@@ -372,6 +372,7 @@ extension TweakDetailView {
 					_addBundleId()
 				} label: {
 					Image(systemName: "plus.circle.fill")
+						.accessibilityLabel(String.localized("Add"))
 				}
 				.disabled(_newBundleId.trimmingCharacters(in: .whitespaces).isEmpty)
 			}

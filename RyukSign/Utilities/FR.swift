@@ -209,10 +209,11 @@ enum FR {
 	static func handleSource(
 		_ urlString: String,
 		showAlerts: Bool = true,
+		userAgent: String? = nil,
 		competion: @escaping (Result<String, Error>) -> Void
 	) {
 		guard let url = URL(string: urlString) else {
-			let error = NSError(domain: "Feather", code: 0, userInfo: [NSLocalizedDescriptionKey: "Invalid URL"])
+			let error = NSError(domain: "Feather", code: 0, userInfo: [NSLocalizedDescriptionKey: String.localized("Invalid URL")])
 			if showAlerts {
 				DispatchQueue.main.async {
 					Toast.error(.localized("Invalid URL"), duration: .sticky)
@@ -222,32 +223,36 @@ enum FR {
 			return
 		}
 
-		NBFetchService().fetch(from: url) { (result: Result<ASRepository, Error>) in
-			switch result {
-			case .success(let data):
-				let id = data.id ?? url.absoluteString
+		let userAgent = UserAgentSettings.validated(userAgent)
+		let headers = userAgent.map { ["User-Agent": $0] } ?? UserAgentSettings.headers(forSource: nil)
 
-				if !Storage.shared.sourceExists(id) {
-					Storage.shared.addSource(url, repository: data, id: id) { _ in
-						let sourceName = data.name ?? url.absoluteString
-						competion(.success(sourceName))
-					}
-				} else {
-					let error = NSError(domain: "Feather", code: 1, userInfo: [NSLocalizedDescriptionKey: "Repository already added."])
-					if showAlerts {
-						DispatchQueue.main.async {
+		NBFetchService().fetch(from: url, headers: headers) { (result: Result<ASRepository, Error>) in
+			DispatchQueue.main.async {
+				switch result {
+				case .success(let data):
+					let id = data.id ?? url.absoluteString
+
+					if !Storage.shared.sourceExists(id) {
+						Storage.shared.addSource(url, repository: data, id: id) { _ in
+							if let userAgent {
+								UserAgentSettings.shared.setOverride(userAgent, for: id)
+							}
+							let sourceName = data.name ?? url.absoluteString
+							competion(.success(sourceName))
+						}
+					} else {
+						let error = NSError(domain: "Feather", code: 1, userInfo: [NSLocalizedDescriptionKey: String.localized("Repository already added.")])
+						if showAlerts {
 							Toast.error(.localized("Repository already added."), duration: .sticky)
 						}
+						competion(.failure(error))
+					}
+				case .failure(let error):
+					if showAlerts {
+						Toast.error(error.localizedDescription, duration: .sticky)
 					}
 					competion(.failure(error))
 				}
-			case .failure(let error):
-				if showAlerts {
-					DispatchQueue.main.async {
-						Toast.error(error.localizedDescription, duration: .sticky)
-					}
-				}
-				competion(.failure(error))
 			}
 		}
 	}
@@ -316,7 +321,7 @@ enum FR {
 	/// Applies premium auth and catalog filtering to the sources that need it.
 	static func fetchRepositories(from urls: [URL]) async -> [(url: URL, data: ASRepository)] {
 		let requests: [(url: URL, request: URL, headers: [String: String])] = await MainActor.run {
-			urls.map { ($0, RyukSignAPI.catalogURL(for: $0), RyukSignAPI.authHeaders(for: $0)) }
+			urls.map { ($0, RyukSignAPI.catalogURL(for: $0), RyukSignAPI.authHeaders(for: $0).merging(UserAgentSettings.headers(forSource: nil)) { $1 }) }
 		}
 
 		let service = NBFetchService()

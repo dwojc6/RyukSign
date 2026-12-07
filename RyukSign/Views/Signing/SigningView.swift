@@ -14,12 +14,14 @@ import NimbleExtensions
 struct SigningView: View {
 	@Environment(\.dismiss) var dismiss
 	@State private var _temporaryOptions: Options = OptionsManager.shared.options
-	@State private var _temporaryCertificate: Int
+	@State private var _temporaryCertificate: String
+	@State private var _isAddingCertificate = false
 	@State private var _isSigning = false
 	@State private var _isLogPresenting = false
 	@State private var _postSignAction: (() -> Void)? = nil
 	@State var appIcon: UIImage?
 	@AppStorage("RyukSign.autoShowSigningLogs") private var _autoShowLogs: Bool = false
+	@Environment(\.horizontalSizeClass) private var _sizeClass
 
 	// MARK: Fetch
 	@FetchRequest(
@@ -29,8 +31,7 @@ struct SigningView: View {
 	) private var certificates: FetchedResults<CertificatePair>
 	
 	private func _selectedCert() -> CertificatePair? {
-		guard certificates.indices.contains(_temporaryCertificate) else { return nil }
-		return certificates[_temporaryCertificate]
+		certificates.selected(_temporaryCertificate)
 	}
 
 	private func _provisioningIdentifier() -> String? {
@@ -54,71 +55,35 @@ struct SigningView: View {
 		let options = OptionsManager.shared.options.resolved(for: app)
 		__temporaryOptions = State(initialValue: options)
 		_appIcon = State(initialValue: options.appIconData.flatMap { UIImage(data: $0) })
-		let storedCert = UserDefaults.standard.integer(forKey: "feather.selectedCert")
-		__temporaryCertificate = State(initialValue: storedCert)
+		__temporaryCertificate = State(initialValue: UserDefaults.standard.string(forKey: Storage.selectedCertificateKey) ?? "")
 	}
 		
 	// MARK: Body
     var body: some View {
 		NBNavigationView("", displayMode: .inline) {
 			ScrollViewReader { proxy in
-				Form {
-					SigningCustomizationView(
-						app: app,
-						options: $_temporaryOptions,
-						appIcon: $appIcon,
-						identifierSuggestion: _provisioningIdentifier()
-					)
-					_cert()
-					SigningAdvancedView(
-						app: app,
-						options: $_temporaryOptions,
-						certificate: _selectedCert(),
-						scrollProxy: proxy
-					)
-
-					// horrible
-					Rectangle()
-						.foregroundStyle(.clear)
-						.frame(height: 30)
-						.listRowBackground(EmptyView())
+				if _sizeClass == .regular {
+					HStack(spacing: 0) {
+						Form {
+							_identity()
+							_signBarSpace
+						}
+						.overlay { _signBar }
+						Form {
+							_advanced(proxy)
+						}
+					}
+				} else {
+					Form {
+						_identity()
+						_advanced(proxy)
+						_signBarSpace
+					}
+					.overlay { _signBar }
 				}
 			}
 			.disabled(_isSigning)
 			.animation(.smooth, value: _isSigning)
-			.overlay {
-				VStack(spacing: 0) {
-					Spacer()
-					NBVariableBlurView()
-						.frame(height: UIDevice.current.userInterfaceIdiom == .pad ? 60 : 80)
-						.rotationEffect(.degrees(180))
-						.overlay {
-							Button {
-								if _isSigning {
-									_isLogPresenting = true
-								} else {
-									_start()
-								}
-							} label: {
-								NBSheetButton(title: .localized(_isSigning ? "Show Logs" : "Start Signing"), style: .prominent)
-									.overlay(alignment: .trailing) {
-										if _isSigning {
-											ProgressView()
-												.progressViewStyle(.circular)
-												.tint(.white)
-												.padding(.trailing, 28)
-												.allowsHitTesting(false)
-										}
-									}
-									.padding()
-							}
-							.buttonStyle(.plain)
-							.offset(y: UIDevice.current.userInterfaceIdiom == .pad ? -20 : -40)
-						}
-				}
-				.ignoresSafeArea(edges: .bottom)
-			}
-
 			.toolbar {
 				NBToolbarButton(role: .dismiss)
 				ToolbarItem(placement: .principal) {
@@ -138,6 +103,12 @@ struct SigningView: View {
 					_temporaryOptions.resetPerApp(for: app)
 					appIcon = nil
 				}
+				ToolbarItem(placement: .topBarTrailing) {
+					SigningPresetsMenu(options: _temporaryOptions, icon: appIcon) { preset in
+						_temporaryOptions = preset.options
+						appIcon = preset.icon
+					}
+				}
 			}
 			.sheet(isPresented: $_isLogPresenting, onDismiss: {
 				_postSignAction?()
@@ -155,6 +126,66 @@ struct SigningView: View {
 // MARK: - Extension: View
 extension SigningView {
 	@ViewBuilder
+	private func _identity() -> some View {
+		SigningCustomizationView(
+			app: app,
+			options: $_temporaryOptions,
+			appIcon: $appIcon,
+			identifierSuggestion: _provisioningIdentifier()
+		)
+		_cert()
+	}
+
+	private func _advanced(_ proxy: ScrollViewProxy) -> some View {
+		SigningAdvancedView(
+			app: app,
+			options: $_temporaryOptions,
+			certificate: _selectedCert(),
+			scrollProxy: proxy
+		)
+	}
+
+	private var _signBarSpace: some View {
+		Rectangle()
+			.foregroundStyle(.clear)
+			.frame(height: 30)
+			.listRowBackground(EmptyView())
+	}
+
+	private var _signBar: some View {
+		VStack(spacing: 0) {
+			Spacer()
+			NBVariableBlurView()
+				.frame(height: UIDevice.current.userInterfaceIdiom == .pad ? 60 : 80)
+				.rotationEffect(.degrees(180))
+				.overlay {
+					Button {
+						if _isSigning {
+							_isLogPresenting = true
+						} else {
+							_start()
+						}
+					} label: {
+						NBSheetButton(title: .localized(_isSigning ? "Show Logs" : "Start Signing"), style: .prominent)
+							.overlay(alignment: .trailing) {
+								if _isSigning {
+									ProgressView()
+										.progressViewStyle(.circular)
+										.tint(.white)
+										.padding(.trailing, 28)
+										.allowsHitTesting(false)
+								}
+							}
+							.padding()
+					}
+					.buttonStyle(.plain)
+					.offset(y: UIDevice.current.userInterfaceIdiom == .pad ? -20 : -40)
+				}
+		}
+		.ignoresSafeArea(edges: .bottom)
+	}
+
+	@ViewBuilder
 	private func _cert() -> some View {
 		NBSection(.localized("Signing")) {
 			if let cert = _selectedCert() {
@@ -166,10 +197,18 @@ extension SigningView {
 					)
 				}
 			} else {
-				Text(.localized("No Certificate"))
-					.font(.footnote)
-					.foregroundColor(.disabled())
+				Button {
+					_isAddingCertificate = true
+				} label: {
+					Label(.localized("Add Certificate"), systemImage: "plus.circle")
+				}
 			}
+		}
+		.sheet(isPresented: $_isAddingCertificate, onDismiss: {
+			if let uuid = certificates.first?.uuid { _temporaryCertificate = uuid }
+		}) {
+			CertificatesAddView()
+				.presentationDetents([.medium])
 		}
 	}
 	
@@ -181,10 +220,12 @@ extension SigningView {
 		guard
 			_selectedCert() != nil || _temporaryOptions.signingOption != .default
 		else {
-			UIAlertController.showAlertWithOk(
+			UIAlertController.showAlertWithCancel(
 				title: .localized("No Certificate"),
-				message: .localized("Please go to settings and import a valid certificate"),
-				isCancel: true
+				message: .localized("Import a certificate to start signing."),
+				actions: [UIAlertAction(title: .localized("Add Certificate"), style: .default) { _ in
+					_isAddingCertificate = true
+				}]
 			)
 			return
 		}

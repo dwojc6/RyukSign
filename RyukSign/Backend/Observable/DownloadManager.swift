@@ -23,6 +23,7 @@ class DownloadManager: NSObject, ObservableObject {
 	weak var errorDelegate: ErrorDelegate?
 	
 	@Published var downloads: [Download] = []
+	@Published var recent: [DownloadRecord] = []
 	@Published var currentDownloadSpeed: Int64 = 0
 
 	var manualDownloads: [Download] {
@@ -56,11 +57,13 @@ class DownloadManager: NSObject, ObservableObject {
 	// `Any?` so the property carries no availability requirement (ActivityKit is 16.1+, app deploys to 16.0).
 	var downloadActivity: Any?
 
+	#if !targetEnvironment(macCatalyst)
 	@available(iOS 16.2, *)
 	var _downloadActivity: Activity<DownloadActivityAttributes>? {
 		get { downloadActivity as? Activity<DownloadActivityAttributes> }
 		set { downloadActivity = newValue }
 	}
+	#endif
 	var lastUpdateTime: Date = Date()
 	var updateThrottle: TimeInterval = 2.0
 
@@ -161,8 +164,8 @@ class DownloadManager: NSObject, ObservableObject {
 
 		let manager = BackgroundTaskManager(
 			taskName: "DownloadManager",
-			expirationTitle: "Downloads continuing",
-			expirationBody: "Downloads and imports continue in the background"
+			expirationTitle: .localized("Downloads continuing"),
+			expirationBody: .localized("Downloads and imports continue in the background")
 		)
 		manager.start()
 		backgroundTaskManager = manager
@@ -280,12 +283,14 @@ class DownloadManager: NSObject, ObservableObject {
 
 		endProgressTimer()
 
+		#if !targetEnvironment(macCatalyst)
 		if #available(iOS 16.2, *), let activity = _downloadActivity {
 			Task {
 				await activity.end(nil, dismissalPolicy: .immediate)
 			}
 			downloadActivity = nil
 		}
+		#endif
 
 		let saveGroup = DispatchGroup()
 		let deadline = DispatchTime.now() + .milliseconds(500)
@@ -405,6 +410,7 @@ class DownloadManager: NSObject, ObservableObject {
 		// Live Activities are the primary progress UI; only fall back to a local notification when
 		// they're genuinely unavailable. (Don't branch on `downloadActivity != nil` — it's
 		// momentarily false mid-creation, which would race a stray notification onscreen.)
+		#if !targetEnvironment(macCatalyst)
 		if #available(iOS 16.2, *), ActivityAuthorizationInfo().areActivitiesEnabled {
 			if downloadActivity == nil && !isCreatingLiveActivity {
 				startLiveActivityIfNeeded()
@@ -412,6 +418,7 @@ class DownloadManager: NSObject, ObservableObject {
 			UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["merged_download_progress"])
 			return
 		}
+		#endif
 
 		// Network downloads only — imports must not produce a stuck 0% notification.
 		let notifiableDownloads = activeDownloads.filter { !$0.onlyArchiving }
@@ -430,7 +437,7 @@ class DownloadManager: NSObject, ObservableObject {
 
 			content.title = download.fileName
 			content.body = "\(bytesFormatted) / \(totalFormatted)"
-			content.subtitle = "Progress: \(percent)%"
+			content.subtitle = .localized("Progress: %lld%%", arguments: percent)
 		} else {
 			let totalProgress = notifiableDownloads.reduce(0.0) { $0 + $1.progress }
 			let averageProgress = totalProgress / Double(notifiableDownloads.count)
@@ -442,8 +449,8 @@ class DownloadManager: NSObject, ObservableObject {
 			let bytesFormatted = formatBytes(totalBytesDownloaded)
 			let totalFormatted = formatBytes(totalBytesExpected)
 
-			content.title = "Downloading \(notifiableDownloads.count) files"
-			content.subtitle = "Overall Progress: \(percent)%"
+			content.title = .localized("Downloading %lld files", arguments: notifiableDownloads.count)
+			content.subtitle = .localized("Overall Progress: %lld%%", arguments: percent)
 			content.body = "\(bytesFormatted) / \(totalFormatted)"
 		}
 
@@ -490,18 +497,6 @@ class DownloadManager: NSObject, ObservableObject {
 		UNUserNotificationCenter.current().add(request)
 	}
 
-	func showUIErrorMessage(for download: Download, error: NSError) {
-		DispatchQueue.main.async {
-			let generator = UINotificationFeedbackGenerator()
-			generator.notificationOccurred(.error)
-
-			self.errorDelegate?.showUIErrorMessage(
-				title: "Failed to download ipa",
-				message: error.localizedDescription
-			)
-		}
-	}
-	
 	// MARK: - Helper Methods
 	
 	private func formatBytes(_ bytes: Int64) -> String {
@@ -512,13 +507,14 @@ class DownloadManager: NSObject, ObservableObject {
 	
 	// MARK: - Public Methods
 	
-	func startDownload(from url: URL, id: String = UUID().uuidString, appName: String? = nil, appDescription: String? = nil) -> Download {
+	func startDownload(from url: URL, id: String = UUID().uuidString, appName: String? = nil, appDescription: String? = nil, origin: AppOrigin? = nil) -> Download {
         if let existingDownload = downloads.first(where: { $0.url == url }) {
             resumeDownload(existingDownload)
             return existingDownload
         }
 
         let download = Download(id: id, url: url, appName: appName, appDescription: appDescription)
+        download.origin = origin
         download.isActive = true
 
 		let session = isAppInBackground ? _backgroundSession! : _foregroundSession!
@@ -532,6 +528,7 @@ class DownloadManager: NSObject, ObservableObject {
 
 		// Auth headers for premium sources.
 		RyukSignAPI.applyAuthHeaders(to: &request)
+		request.setValue(UserAgentSettings.value(forSource: origin?.source), forHTTPHeaderField: "User-Agent")
 
 		let task = session.downloadTask(with: request)
 		download.task = task
@@ -586,12 +583,12 @@ class DownloadManager: NSObject, ObservableObject {
 						DispatchQueue.main.async { completion(error) }
 					} else if !self.isAppInBackground {
 						self.errorDelegate?.showUIErrorMessage(
-							title: "Import Failed",
+							title: .localized("Import Failed"),
 							message: error.localizedDescription
 						)
 					}
 
-					DispatchQueue.main.async { self.finishImport(of: download, succeeded: false) }
+					DispatchQueue.main.async { self.finishImport(of: download, error: error) }
 				case .success(let app):
 					DispatchQueue.main.async {
 						self.objectWillChange.send()
@@ -623,6 +620,7 @@ class DownloadManager: NSObject, ObservableObject {
 			let url = download.task?.originalRequest?.url ?? download.url
 			var request = URLRequest(url: url)
 			RyukSignAPI.applyAuthHeaders(to: &request)
+			request.setValue(UserAgentSettings.value(forSource: download.origin?.source), forHTTPHeaderField: "User-Agent")
 			let task = session!.downloadTask(with: request)
 			download.task = task
 			task.resume()
@@ -752,18 +750,14 @@ class DownloadManager: NSObject, ObservableObject {
 		FR.handlePackageFile(url, download: dl) { result in
 			switch result {
 			case .failure(let error):
-				UINotificationFeedbackGenerator().notificationOccurred(.error)
-
+				let message = String.localized("Import failed: %@", arguments: error.localizedDescription)
 				if self.isAppInBackground {
-					self.sendCompletionNotification(for: dl, status: "❌ Import failed: \(error.localizedDescription)")
+					self.sendCompletionNotification(for: dl, status: "❌ \(message)")
 				} else {
-					self.errorDelegate?.showUIErrorMessage(
-						title: "Import Failed",
-						message: error.localizedDescription
-					)
+					Toast.error(message)
 				}
 
-				DispatchQueue.main.async { self.finishImport(of: dl, succeeded: false) }
+				DispatchQueue.main.async { self.finishImport(of: dl, error: error) }
 			case .success(let app):
 				DispatchQueue.main.async {
 					self.objectWillChange.send()
@@ -777,8 +771,8 @@ class DownloadManager: NSObject, ObservableObject {
 	private func autoSignOrFinish(_ app: AppInfoPresentable, for download: Download) {
 		let action = download.action ?? .current
 		guard action != .keep else {
-			if isAppInBackground { sendCompletionNotification(for: download, status: "✅ Added to Library") }
-			finishImport(of: download, succeeded: true)
+			if isAppInBackground { sendCompletionNotification(for: download, status: "✅ \(String.localized("Added to Library"))") }
+			finishImport(of: download)
 			return
 		}
 
@@ -789,19 +783,19 @@ class DownloadManager: NSObject, ObservableObject {
 		Task { @MainActor in
 			switch await AutoSignManager.shared.sign(app, installs: action == .install) {
 			case .success:
-				self.report(for: download, status: "✅ Signed") {
+				self.report(for: download, status: "✅ \(String.localized("Signed"))") {
 					Toast.success(.localized("Signed successfully"), systemImage: "checkmark.seal.fill")
 				}
 			case .failure(let error):
 				// Keep the import so it can still be signed by hand.
-				self.report(for: download, status: "❌ Signing failed") {
+				self.report(for: download, status: "❌ \(String.localized("Signing failed"))") {
 					Toast.error(error.localizedDescription, duration: .sticky)
 				}
 			}
 
 			self.objectWillChange.send()
 			download.isSigning = false
-			self.finishImport(of: download, succeeded: true)
+			self.finishImport(of: download)
 		}
 	}
 
@@ -813,12 +807,13 @@ class DownloadManager: NSObject, ObservableObject {
 		}
 	}
 
-	private func finishImport(of download: Download, succeeded: Bool) {
+	private func finishImport(of download: Download, error: Error? = nil) {
 		download.isActive = false
 		endImport(for: download)
+		record(download, error: error)
 
 		// Drop from activity tracking only once archiving completes (not on download finish).
-		if succeeded {
+		if error == nil {
 			completedDownloadNames.append(download.fileName)
 			allActivityDownloads.removeValue(forKey: download.id)
 			finishedDownloadingIDs.remove(download.id)
@@ -851,13 +846,19 @@ extension DownloadManager {
 	@discardableResult
 	func startDownload(
 		for app: ASRepository.App,
+		from source: String?,
 		version: ASRepository.App.Version? = nil,
 		then action: AutoSignManager.Action? = nil
 	) -> Download? {
 		guard let url = version.map(\.downloadURL) ?? app.currentDownloadUrl else { return nil }
 
-		let download = startDownload(from: url, id: app.currentUniqueId, appName: app.currentName, appDescription: app.localizedDescription)
-		download.origin = AppUpdateChecker.shared.origin(for: app, version: version?.version)
+		let download = startDownload(
+			from: url,
+			id: app.currentUniqueId,
+			appName: app.currentName,
+			appDescription: app.localizedDescription,
+			origin: AppUpdateChecker.shared.origin(for: app, source: source, version: version?.version)
+		)
 		download.action = action
 		return download
 	}
