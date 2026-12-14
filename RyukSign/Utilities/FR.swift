@@ -318,10 +318,10 @@ enum FR {
 		}
 	}
 
-	/// Applies premium auth and catalog filtering to the sources that need it.
+	/// Keep authentication and user-agent headers scoped to each source.
 	static func fetchRepositories(from urls: [URL]) async -> [(url: URL, data: ASRepository)] {
-		let requests: [(url: URL, request: URL, headers: [String: String])] = await MainActor.run {
-			urls.map { ($0, RyukSignAPI.catalogURL(for: $0), RyukSignAPI.authHeaders(for: $0).merging(UserAgentSettings.headers(forSource: nil)) { $1 }) }
+		let requests: [(url: URL, headers: [String: String])] = await MainActor.run {
+			urls.map { ($0, RyukSignAPI.authHeaders(for: $0).merging(UserAgentSettings.headers(forSource: nil)) { $1 }) }
 		}
 
 		let service = NBFetchService()
@@ -330,7 +330,7 @@ enum FR {
 			for item in requests {
 				group.addTask {
 					let repository: ASRepository? = await withCheckedContinuation { continuation in
-						service.fetch(from: item.request, headers: item.headers) { (result: Result<ASRepository, Error>) in
+						service.fetch(from: item.url, headers: item.headers) { (result: Result<ASRepository, Error>) in
 							switch result {
 							case .success(let repository):
 								continuation.resume(returning: repository)

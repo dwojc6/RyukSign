@@ -18,7 +18,6 @@ struct SourcesView: View {
 	#endif
 	@StateObject var viewModel = SourcesViewModel.shared
 	@State private var _isAddingPresenting = false
-	@State private var _addingSourceLoading = false
 	@State private var _searchText = ""
 	@State private var _shouldNavigateToAllRepos = false
 	@State private var _activeIndividualSource: AltSource? = nil
@@ -40,7 +39,6 @@ struct SourcesView: View {
 	}
 
 	@ObservedObject var appNavigationManager = AppNavigationManager.shared
-	@ObservedObject private var _premiumFilter = PremiumFilterPreferences.shared
 
 	private var _filteredSources: [AltSource] {
 		_sources.filter { _searchText.isEmpty || ($0.name?.localizedCaseInsensitiveContains(_searchText) ?? false) }
@@ -71,11 +69,6 @@ struct SourcesView: View {
 				_selectedSources.removeAll()
 			}
 		}
-		.onChange(of: _premiumFilter.stamp) { _ in
-			Task {
-				await viewModel.fetchSources(_sources, refresh: true)
-			}
-		}
 		.onChange(of: scenePhase) { newPhase in
 			if newPhase == .active {
 				Task {
@@ -102,19 +95,8 @@ struct SourcesView: View {
 			onRefresh: {
 				await self.viewModel.fetchSources(self._sources, refresh: true)
 			},
-			isSourcesRoot: true
+			onAddSource: { _isAddingPresenting = true }
 		)
-		.toolbar {
-			NBToolbarButton(
-				.localized("Add"),
-				systemImage: "plus",
-				style: .icon,
-				placement: .topBarTrailing,
-				isDisabled: _addingSourceLoading
-			) {
-				_isAddingPresenting = true
-			}
-		}
 		.sheet(isPresented: $_isAddingPresenting) {
 			SourcesAddView()
 				.adaptiveSheetSizing()
@@ -248,23 +230,15 @@ struct SourcesView: View {
 
 	@ViewBuilder
 	private func selectionButton(for source: AltSource) -> some View {
-		let isPremium = source.sourceURL.map { RyukSignAPI.isPremiumSource($0) } ?? false
 		Button {
 			toggleSelection(for: source)
 		} label: {
 			let isSelected = _selectedSources.contains(source)
-			if isPremium {
-				Image(systemName: "lock.fill")
-					.font(.title3)
-					.foregroundColor(.secondary.opacity(0.5))
-			} else {
-				Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-					.font(.title3)
-					.foregroundColor(isSelected ? .accentColor : .secondary)
-			}
+			Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+				.font(.title3)
+				.foregroundColor(isSelected ? .accentColor : .secondary)
 		}
 		.buttonStyle(.plain)
-		.disabled(isPremium)
 	}
 
 	@ViewBuilder
@@ -329,6 +303,12 @@ struct SourcesView: View {
 		}
 
 		ToolbarItem(placement: .topBarTrailing) {
+			if !_isEditMode {
+				AddSourceButton { _isAddingPresenting = true }
+			}
+		}
+
+		ToolbarItem(placement: .topBarTrailing) {
 			if _isEditMode {
 				Button(role: .destructive) {
 					deleteSelectedSources()
@@ -338,16 +318,7 @@ struct SourcesView: View {
 				}
 				.disabled(_selectedSources.isEmpty)
 			} else {
-				HStack {
-					_sortMenu
-					Button {
-						_isAddingPresenting = true
-					} label: {
-						Image(systemName: "plus")
-							.accessibilityLabel(String.localized("Add"))
-					}
-					.disabled(_addingSourceLoading)
-				}
+				_sortMenu
 			}
 		}
 	}
@@ -374,16 +345,7 @@ struct SourcesView: View {
 	}
 
 	// MARK: - Selection Methods
-	private var _deletableSources: [AltSource] {
-		_filteredSources.filter { source in
-			guard let url = source.sourceURL else { return true }
-			return !RyukSignAPI.isPremiumSource(url)
-		}
-	}
-
 	private func toggleSelection(for source: AltSource) {
-		// Don't allow selecting premium sources
-		if let url = source.sourceURL, RyukSignAPI.isPremiumSource(url) { return }
 		if _selectedSources.contains(source) {
 			_selectedSources.remove(source)
 		} else {
@@ -392,7 +354,7 @@ struct SourcesView: View {
 	}
 
 	private var areAllSourcesSelected: Bool {
-		let all = Set(_deletableSources)
+		let all = Set(_filteredSources)
 		return !all.isEmpty && _selectedSources == all
 	}
 
@@ -400,17 +362,13 @@ struct SourcesView: View {
 		if areAllSourcesSelected {
 			_selectedSources.removeAll()
 		} else {
-			_selectedSources = Set(_deletableSources)
+			_selectedSources = Set(_filteredSources)
 		}
 	}
 
 	private func deleteSelectedSources() {
-		// Premium sources can only be removed via Reset Premium.
-		let sources = _selectedSources.filter { source in
-			source.sourceURL.map { !RyukSignAPI.isPremiumSource($0) } ?? true
-		}
 		withAnimation {
-			Storage.shared.trashSources(Array(sources))
+			Storage.shared.trashSources(Array(_selectedSources))
 			_selectedSources.removeAll()
 			_isEditMode = false
 		}
@@ -486,6 +444,17 @@ extension SourcesView {
 			case .apps: "number"
 			case .added: "calendar"
 			}
+		}
+	}
+}
+
+struct AddSourceButton: View {
+	let action: () -> Void
+
+	var body: some View {
+		Button(action: action) {
+			Image(systemName: "plus")
+				.accessibilityLabel(String.localized("Add"))
 		}
 	}
 }

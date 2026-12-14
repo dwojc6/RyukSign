@@ -13,7 +13,7 @@ final class TabBarPreferences: ObservableObject {
 	static let shared = TabBarPreferences()
 
 	/// `settings` excluded so the user can always reach this screen to undo changes.
-	static let hideableTabs: [TabEnum] = [.sources, .library, .tweaks]
+	static let hideableTabs: [TabEnum] = [.sources, .library, .files, .tweaks]
 
 	@Published private(set) var order: [TabEnum]
 	@Published private(set) var hidden: Set<TabEnum>
@@ -75,6 +75,10 @@ final class TabBarPreferences: ObservableObject {
 	/// Default tabs in saved order (stale dropped, new appended).
 	var orderedTabs: [TabEnum] {
 		var result = order.filter { TabEnum.defaultTabs.contains($0) }
+		if result == [.sources, .library, .tweaks, .settings] { return TabEnum.defaultTabs }
+		if !result.contains(.files), let library = result.firstIndex(of: .library) {
+			result.insert(.files, at: library + 1)
+		}
 		for tab in TabEnum.defaultTabs where !result.contains(tab) {
 			result.append(tab)
 		}

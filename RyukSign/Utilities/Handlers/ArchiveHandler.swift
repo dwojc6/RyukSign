@@ -16,7 +16,7 @@ final class ArchiveHandler: NSObject {
 
 	private let _fileManager = FileManager.default
 	private let _uuid = UUID().uuidString
-	private var _payloadUrl: URL?
+	private var _source: URL?
 
 	private var _app: AppInfoPresentable
 	private let _uniqueWorkDir: URL
@@ -31,23 +31,18 @@ final class ArchiveHandler: NSObject {
 		super.init()
 	}
 	
-	func move() async throws {
+	func prepare() async throws {
 		guard let appUrl = Storage.shared.getAppDirectory(for: _app) else {
 			throw SigningFileHandlerError.appNotFound
 		}
 		
-		let payloadUrl = _uniqueWorkDir.appendingPathComponent("Payload")
-		let movedAppURL = payloadUrl.appendingPathComponent(appUrl.lastPathComponent)
-
-		try _fileManager.createDirectoryIfNeeded(at: payloadUrl)
-		
-		try _fileManager.copyItem(at: appUrl, to: movedAppURL)
-		_payloadUrl = payloadUrl
+		try _fileManager.createDirectoryIfNeeded(at: _uniqueWorkDir)
+		_source = appUrl
 	}
 	
 	// Installs go over localhost, so compressing them only costs time.
 	func archive(forExport: Bool = false) async throws -> URL {
-		let compression = forExport ? Self.compressionLevel : .NoCompression
+		let start = ProcessInfo.processInfo.systemUptime
 
 		// Keep archiving alive in the background.
 		await MainActor.run {
@@ -61,7 +56,7 @@ final class ArchiveHandler: NSObject {
 			}
 		}
 
-		return try await Task.detached(priority: .userInitiated) { [self] in
+		let worker = Task.detached(priority: .userInitiated) { [self] in
 			defer {
 				Task { @MainActor in
 					self.backgroundTaskManager?.stop()
@@ -69,26 +64,32 @@ final class ArchiveHandler: NSObject {
 				}
 			}
 
-			guard let payloadUrl = self._payloadUrl else {
+			guard let appURL = self._source else {
 				throw SigningFileHandlerError.appNotFound
 			}
 
 			let ipaUrl = self._uniqueWorkDir.appendingPathComponent("Archive.ipa")
 			let gate = ProgressGate()
 
-			try AppArchiver.zip(
-				payload: payloadUrl,
-				to: ipaUrl,
-				compression: compression,
-				progress: { progress in
-					guard gate.admit(progress) else { return }
-					Task { @MainActor in
-						self.viewModel.packageProgress = progress
-					}
-				})
-
+			let report: (Double) -> Void = { progress in
+				guard gate.admit(progress) else { return }
+				Task { @MainActor in self.viewModel.packageProgress = progress }
+			}
+			let direct = !forExport
+			if !direct {
+				let compression = Self.compressionLevel
+				try AppArchiver.archive(appDir: appURL, to: ipaUrl, compression: compression, progress: report)
+			} else {
+				try InstallArchive.write(app: appURL, to: ipaUrl, progress: report)
+			}
+			FileLogger.log("Packaging (direct=\(direct), export=\(forExport)) took \(ProcessInfo.processInfo.systemUptime - start)s", category: "install")
 			return ipaUrl
-		}.value
+		}
+		return try await withTaskCancellationHandler {
+			try await worker.value
+		} onCancel: {
+			worker.cancel()
+		}
 	}
 	
 	func moveToArchive(_ package: URL, shouldOpen: Bool = false) async throws -> URL? {

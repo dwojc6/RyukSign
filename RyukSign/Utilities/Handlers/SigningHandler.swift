@@ -52,7 +52,12 @@ final class SigningHandler: NSObject {
 
 		let movedAppURL = _uniqueWorkDir.appendingPathComponent(appUrl.lastPathComponent)
 
-		try _fileManager.copyItem(at: appUrl, to: movedAppURL)
+		let start = ProcessInfo.processInfo.systemUptime
+		let cloned = clonefile(appUrl.path, movedAppURL.path, 0) == 0
+		if !cloned {
+			try _fileManager.copyItem(at: appUrl, to: movedAppURL)
+		}
+		FileLogger.log("Bundle preparation (clone=\(cloned)) took \(ProcessInfo.processInfo.systemUptime - start)s", category: "sign")
 		_movedAppPath = movedAppURL
 		SigningLog.shared.info(.localized("Copied app bundle"))
 
@@ -158,7 +163,9 @@ final class SigningHandler: NSObject {
 		{
 			let certName = cert.nickname ?? Storage.shared.getProvisionFileDecoded(for: cert)?.Name ?? .localized("certificate")
 			SigningLog.shared.info(.localized("Signing with %@", arguments: certName))
+			let start = ProcessInfo.processInfo.systemUptime
 			try await handler.sign()
+			FileLogger.log("zsign took \(ProcessInfo.processInfo.systemUptime - start)s", category: "sign")
 		} else if _options.signingOption == .onlyModify {
 			SigningLog.shared.info(.localized("Modifying without signing"))
 		} else {

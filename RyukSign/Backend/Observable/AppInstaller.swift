@@ -32,6 +32,7 @@ final class AppInstaller: ObservableObject {
 	private var _server: ServerInstaller?
 	private var _archive: ArchiveHandler?
 	private var _packageTask: Task<(package: URL, exported: URL?), Error>?
+	private var _preflight: Task<Error?, Never>?
 	private var _progressTask: Task<Void, Never>?
 	private var _statusObserver: AnyCancellable?
 	private var _completion: ((Result<Outcome, Error>) -> Void)?
@@ -41,6 +42,7 @@ final class AppInstaller: ObservableObject {
 	private var _declineCheck: DispatchWorkItem?
 	private var _installedBefore: InstalledAppState?
 	private var _packageSize = 0
+	private var transferStart: Date?
 	private var _payloadSentAt: Date?
 
 	/// Called once the OTA payload has been handed to installd. The install may
@@ -91,6 +93,8 @@ final class AppInstaller: ObservableObject {
 	}
 
 	private func _release() {
+		_preflight?.cancel()
+		_preflight = nil
 		_packageTask?.cancel()
 		_packageTask = nil
 		_server = nil
@@ -110,7 +114,20 @@ final class AppInstaller: ObservableObject {
 		defer { keepAlive.stop() }
 
 		do {
+			guard !_hasFinished else { return }
+			// The server is listening already. Only the final install URL needs the IPA.
+			if let server = _server {
+				_preflight = Task { [app, _serverMethod] in
+					if let failure = server.startupError { return failure }
+					if _serverMethod == 1 {
+						server.manifestUrl = await ManifestService.resolve(for: app, payload: server.payloadEndpoint)
+						return nil
+					}
+					return await server.selfCheck()
+				}
+			}
 			let (packageUrl, exported) = try await _package()
+			guard !_hasFinished else { return }
 
 			guard !_isSharing else {
 				_finish(.success(.exported(_useShareSheet ? exported : nil)))
@@ -147,7 +164,7 @@ final class AppInstaller: ObservableObject {
 		let useShareSheet = _useShareSheet
 
 		let task = Task.detached(priority: .userInitiated) {
-			try await handler.move()
+			try await handler.prepare()
 			try Task.checkCancellation()
 			let package = try await handler.archive(forExport: isSharing)
 			try Task.checkCancellation()
@@ -168,15 +185,8 @@ final class AppInstaller: ObservableObject {
 		server.packageUrl = packageUrl
 		_packageSize = (try? packageUrl.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
 
-		if _serverMethod == 1 {
-			viewModel.status = .sendingManifest
-			server.manifestUrl = await ManifestService.resolve(for: app, payload: server.payloadEndpoint)
-		}
-
-		var failure = server.startupError
-		if failure == nil {
-			failure = await server.selfCheck()
-		}
+		let failure = await _preflight?.value
+		guard !_hasFinished else { return }
 
 		if let id = app.identifier {
 			_installedBefore = InstalledAppState.current(for: id)
@@ -196,10 +206,14 @@ final class AppInstaller: ObservableObject {
 		case .sendingManifest where _progressTask == nil:
 			_armDeclineWatch()
 		case .sendingPayload:
+			transferStart = transferStart ?? Date()
 			fallbackPage = nil
 			_disarmDeclineWatch()
 			if _installationMethod == 0 { _startProgressPolling() }
 		case .installing where _installationMethod == 0:
+			if let transferStart, _payloadSentAt == nil {
+				FileLogger.log("Payload transfer took \(Date().timeIntervalSince(transferStart))s", category: "install")
+			}
 			_payloadSentAt = _payloadSentAt ?? Date()
 			_startProgressPolling()
 			guard !_didNotifyInstalling else { break }
@@ -284,6 +298,9 @@ final class AppInstaller: ObservableObject {
 	private func _finish(_ result: Result<Outcome, Error>) {
 		guard !_hasFinished else { return }
 		_hasFinished = true
+		if case .success(.installed) = result, let _payloadSentAt {
+			FileLogger.log("Install confirmation after \(Date().timeIntervalSince(_payloadSentAt))s", category: "install")
+		}
 		_disarmDeclineWatch()
 		_statusObserver = nil
 		fallbackPage = nil

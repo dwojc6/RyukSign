@@ -1,7 +1,7 @@
 [submodule "Zsign"]
 	path = Zsign
-	url = https://github.com/faroukbmiled/zsign.git
-	branch = package
+	url = https://github.com/dwojc6/RyukSign.git
+	branch = codex/zsign
 [submodule "IDeviceKitten"]
 	path = IDeviceKitten
 	url = https://github.com/faroukbmiled/idevicekit.git

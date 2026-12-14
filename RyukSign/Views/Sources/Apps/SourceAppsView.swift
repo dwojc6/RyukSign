@@ -89,7 +89,7 @@ struct SourceAppsView: View {
     // Bumped only on a real repository reload — lets the table detect a data change in O(1) instead of deep-comparing [ASRepository].
     @State private var _sourcesVersion: Int = 0
     var onRefresh: (() async -> Void)?
-    var isSourcesRoot = false
+    var onAddSource: (() -> Void)?
     
     /// True once a non-empty list is loaded — gates the search bar above skeleton/empty.
     private var _hasLoadedContent: Bool {
@@ -126,7 +126,7 @@ struct SourceAppsView: View {
                 NBSkeletonList()
                     .padding(.top, 16)
             } else {
-                // Load finished and genuinely empty (e.g. premium auth rejected) — actionable empty state, not an infinite spinner.
+                // Load finished and genuinely empty — actionable empty state, not an infinite spinner.
                 _emptyStateView
             }
 
@@ -162,7 +162,12 @@ struct SourceAppsView: View {
             toolbarMenuContent
         }
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            if let onAddSource {
+                ToolbarItem(placement: .topBarTrailing) {
+                    AddSourceButton(action: onAddSource)
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     _viewMenu
                 } label: {
@@ -214,7 +219,7 @@ struct SourceAppsView: View {
                     Label(.localized("Updates Only"), systemImage: "arrow.down.circle")
                 }
             }
-            if isSourcesRoot {
+            if onAddSource != nil {
                 Toggle(isOn: $_showsAllReposDirectly) {
                     Label(.localized("Show All Repos by Default"), systemImage: "square.stack")
                 }
@@ -410,7 +415,7 @@ struct SourceAppsView: View {
                 .foregroundStyle(.secondary)
             Text(.localized("Couldn't load apps"))
                 .font(.headline)
-            Text(.localized("The source returned no data. If this is a premium source, your access may have expired or failed to authenticate."))
+            Text(.localized("The source returned no data. Check the source URL and try again."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

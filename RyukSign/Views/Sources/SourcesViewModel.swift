@@ -41,7 +41,7 @@ final class SourcesViewModel: ObservableObject {
 	@MainActor
 	func reload(_ changed: [AltSource]) async {
 		for url in changed.compactMap(\.sourceURL) {
-			SourceCache.remove(for: RyukSignAPI.catalogURL(for: url))
+			SourceCache.remove(for: url)
 		}
 		await refreshStale(Storage.shared.getSources())
 	}
@@ -113,7 +113,6 @@ final class SourcesViewModel: ObservableObject {
 			let source: AltSource
 			let url: URL
 			let headers: [String: String]
-			let isPremium: Bool
 			var cachedAt: Date?
 		}
 
@@ -124,9 +123,8 @@ final class SourcesViewModel: ObservableObject {
 			}
 			return FetchItem(
 				source: source,
-				url: RyukSignAPI.catalogURL(for: url),
-				headers: RyukSignAPI.authHeaders(for: url).merging(UserAgentSettings.headers(forSource: source.identifier)) { $1 },
-				isPremium: RyukSignAPI.isPremiumSource(url)
+				url: url,
+				headers: RyukSignAPI.authHeaders(for: url).merging(UserAgentSettings.headers(forSource: source.identifier)) { $1 }
 			)
 		}
 
@@ -189,7 +187,6 @@ final class SourcesViewModel: ObservableObject {
 					let globalIndex = startIndex + offset
 					let url = item.url
 					let headers = item.headers
-					let isPremium = item.isPremium
 					let cacheURL = cacheEnabled ? url : nil
 
 					group.addTask {
@@ -201,7 +198,7 @@ final class SourcesViewModel: ObservableObject {
 								case .success(let repo):
 									continuation.resume(returning: repo)
 								case .failure(let error):
-									Logger.misc.error("Source fetch FAILED\(isPremium ? " [PREMIUM]" : "", privacy: .public) \(url.absoluteString, privacy: .public): \(error.localizedDescription, privacy: .public)")
+									Logger.misc.error("Source fetch FAILED \(url.absoluteString, privacy: .public): \(error.localizedDescription, privacy: .public)")
 									continuation.resume(returning: nil)
 								}
 							}

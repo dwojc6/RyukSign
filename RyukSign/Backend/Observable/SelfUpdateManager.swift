@@ -377,7 +377,7 @@ final class SelfUpdateManager: NSObject, ObservableObject {
 		phase = .installing
 		let viewModel = InstallerStatusViewModel(isIdevice: true)
 		let handler = ArchiveHandler(app: signed, viewModel: viewModel)
-		try await handler.move()
+		try await handler.prepare()
 		let package = try await handler.archive()
 
 		scratch.forEach { Storage.shared.deleteApp(for: $0) }

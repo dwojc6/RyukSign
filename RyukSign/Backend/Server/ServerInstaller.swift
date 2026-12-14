@@ -158,7 +158,6 @@ class ServerInstaller: Identifiable, ObservableObject {
 		guard getServerMethod() != 1 else { return nil }
 
 		let host = sni()
-		let addresses = Self.resolve(host)
 
 		var comps = URLComponents()
 		comps.scheme = "https"
@@ -172,6 +171,7 @@ class ServerInstaller: Identifiable, ObservableObject {
 			_ = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 10))
 			return nil
 		} catch {
+			let addresses = Self.resolve(host)
 			FileLogger.error("self check could not reach \(url.absoluteString) (\(addresses.joined(separator: ", "))): \(error.localizedDescription)", category: "install")
 			if LocalCertificate.isEnabled, !LocalCertificate.isTrusted {
 				return NSError(domain: "Install", code: -1, userInfo: [

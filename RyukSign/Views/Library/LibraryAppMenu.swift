@@ -109,5 +109,28 @@ struct LibraryAppMenu: View {
 				Presentation.afterDismiss { selectedSigningAppPresenting = AnyApp(base: app) }
 			}
 		}
+
+		Button(.localized("Import to Files"), systemImage: "folder.badge.plus") {
+			importToFiles()
+		}
+	}
+
+	private func importToFiles() {
+		guard let bundle = Storage.shared.getAppDirectory(for: app) else {
+			Toast.error(SigningFileHandlerError.appNotFound.localizedDescription)
+			return
+		}
+		Toast.info(.localized("Importing to Files…"), systemImage: "folder", duration: .short)
+		Task { @MainActor in
+			do {
+				let ipa = try await Task.detached(priority: .userInitiated) {
+					try WorkspaceDisk.writeIPA(from: bundle)
+				}.value
+				NotificationCenter.default.post(name: .workspaceIPAImported, object: nil)
+				Toast.success(.localized("Imported %@ to Files", arguments: ipa.lastPathComponent), systemImage: "folder.badge.checkmark")
+			} catch {
+				Toast.error(error.localizedDescription)
+			}
+		}
 	}
 }

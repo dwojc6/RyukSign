@@ -16,7 +16,6 @@ import IDeviceSwift
 struct SettingsView: View {
     @AppStorage(Storage.selectedCertificateKey) private var _storedSelectedCert: String = ""
     @ObservedObject private var _selfUpdate = SelfUpdateManager.shared
-    @ObservedObject private var _premium = PremiumManager.shared
     @Environment(\.horizontalSizeClass) private var _sizeClass
 
     // MARK: Fetch
@@ -132,7 +131,6 @@ extension SettingsView {
             _link(.sources)
             _link(.appUpdates)
             _link(.downloads)
-            _link(.premium)
             _link(.selfUpdates)
         }
 
@@ -184,9 +182,6 @@ extension SettingsView {
                 if page == .selfUpdates && _selfUpdate.available != nil {
                     Spacer()
                     Circle().fill(Color.accentColor).frame(width: 8, height: 8)
-                } else if page == .premium && _premium.isEndingSoon {
-                    Spacer()
-                    Circle().fill(Color.orange).frame(width: 8, height: 8)
                 }
             }
         }
