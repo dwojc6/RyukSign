@@ -36,6 +36,9 @@ private struct WorkspaceFolder: View {
 	@State private var loading = true
 	@State private var operation: String?
 	@State private var importing = false
+	@State private var enteringURL = false
+	@State private var address = ""
+	@State private var download: Task<Void, Never>?
 	@State private var selecting = false
 	@State private var selection = Set<URL>()
 	@State private var prompt: Prompt?
@@ -71,6 +74,7 @@ private struct WorkspaceFolder: View {
 			.navigationTitle(folder == WorkspaceDisk.root ? "Files" : folder.lastPathComponent)
 			.navigationBarTitleDisplayMode(folder == WorkspaceDisk.root ? .large : .inline)
 			.searchable(text: $query, placement: .platform(), prompt: "Search")
+			.navigationBarBackButtonHidden(selecting)
 			.toolbar { controls }
 			.task { await reload() }
 			.refreshable { await reload() }
@@ -81,7 +85,14 @@ private struct WorkspaceFolder: View {
 			.disabled(operation != nil)
 			.overlay {
 				if let operation {
-					ProgressView(operation).padding(24).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+					VStack(spacing: 16) {
+						ProgressView(operation)
+						if let download {
+							Button("Cancel", role: .cancel) { download.cancel() }
+						}
+					}
+					.padding(24)
+					.background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
 				}
 			}
 			.fileImporter(isPresented: $importing, allowedContentTypes: [.item, .folder], allowsMultipleSelection: true) { result in
@@ -94,6 +105,12 @@ private struct WorkspaceFolder: View {
 			.sheet(item: $image) { WorkspaceImage(item: $0) }
 			.sheet(item: $editing) { item in
 				WorkspaceEditor(item: item) { Task { await reload() } }
+			}
+			.alert(.localized("Import from URL"), isPresented: $enteringURL) {
+				TextField(.localized("URL"), text: $address)
+					.textInputAutocapitalization(.never)
+				Button(.localized("Cancel"), role: .cancel) { address = "" }
+				Button(.localized("OK")) { importURL() }
 			}
 			.alert(prompt?.title ?? "", isPresented: presented($prompt)) {
 				TextField("Name", text: $name).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -178,19 +195,33 @@ private struct WorkspaceFolder: View {
 
 	@ToolbarContentBuilder private var controls: some ToolbarContent {
 		if selecting {
+			ToolbarItemGroup(placement: .topBarLeading) {
+				Button("Done") { withAnimation { endSelection() } }
+				Button("Select All") { selection = Set(results.map(\.url)) }
+			}
 			ToolbarItemGroup(placement: .topBarTrailing) {
-				Button("All") { selection = Set(results.map(\.url)) }
-				Menu {
-					Button("Copy") { stage(Array(selection), move: false) }
-					Button("Move") { stage(Array(selection), move: true) }
-					Button("Delete", role: .destructive) { delete(Array(selection)) }
-				} label: { Text("Actions (\(selection.count))") }.disabled(selection.isEmpty)
-				Button("Done") { endSelection() }
+				Group {
+					Button { stage(Array(selection), move: false) } label: { Label("Copy", systemImage: "doc.on.doc") }
+					Button { stage(Array(selection), move: true) } label: { Label("Move", systemImage: "folder") }
+					Button(role: .destructive) { delete(Array(selection)) } label: { Label("Delete", systemImage: "trash") }
+				}
+				.labelStyle(.iconOnly)
+				.disabled(selection.isEmpty)
 			}
 		} else {
+			ToolbarItem(placement: .topBarLeading) {
+				Button("Edit") {
+					withAnimation { selecting = true }
+				}
+			}
 			ToolbarItem(placement: .topBarTrailing) {
 				Menu {
 					Button { importing = true } label: { Label("Import Files or Folders", systemImage: "square.and.arrow.down") }
+					if folder == WorkspaceDisk.root {
+						Button(.localized("Import from URL"), systemImage: "globe") {
+							Presentation.afterDismiss { enteringURL = true }
+						}
+					}
 					Button { name = ""; prompt = .folder } label: { Label("New Folder", systemImage: "folder.badge.plus") }
 					Button { name = "Untitled.txt"; prompt = .text } label: { Label("New Text File", systemImage: "doc.badge.plus") }
 				} label: {
@@ -199,44 +230,58 @@ private struct WorkspaceFolder: View {
 			}
 			ToolbarItem(placement: .topBarTrailing) {
 				Menu {
-					Button { selecting = true } label: { Label("Select", systemImage: "checkmark.circle") }
 					Picker("Sort by", selection: $sort) {
-						Text("Name").tag("Name")
-						Text("Date").tag("Date")
-						Text("Size").tag("Size")
+						Label("Name", systemImage: ItemSortOption.nameAZ.systemImage).tag("Name")
+						Label("Date", systemImage: ItemSortOption.dateNewest.systemImage).tag("Date")
+						Label("Size", systemImage: ItemSortOption.sizeLargest.systemImage).tag("Size")
 					}
 				} label: {
-					Image(systemName: "ellipsis.circle").accessibilityLabel("More")
+					Image(systemName: "line.3.horizontal.decrease").accessibilityLabel("Sort by")
 				}
 			}
 		}
 	}
 
 	@ViewBuilder private func actions(_ item: WorkspaceItem) -> some View {
-		if !item.link {
-			if item.archive {
-				Button { unpack(item) } label: { Label("Extract", systemImage: "archivebox") }
-			}
-			if item.package {
-				Button { pack(item, ipa: true) } label: { Label("Create IPA", systemImage: "app.badge") }
-			}
-			if item.ext == "ipa" && !item.directory {
-				Button { addToLibrary(item) } label: { Label("Add to Library", systemImage: "square.grid.2x2") }
-			}
-			if !item.directory {
-				Button { preview = item.url } label: { Label("Quick Look", systemImage: "eye") }
-				Button { editing = item } label: { Label(item.ext == "plist" ? "Edit Property List" : "Edit as Text", systemImage: "square.and.pencil") }
-				ShareLink(item: item.url)
-			}
+		if item.ext == "ipa" && !item.directory && !item.link {
+			Button { info = item } label: { Label("Get Info", systemImage: "info.circle") }
+			Button { unpack(item) } label: { Label("Extract", systemImage: "archivebox") }
 			Button { pack(item, ipa: false) } label: { Label("Compress to ZIP", systemImage: "doc.zipper") }
+			Button { addToLibrary(item) } label: { Label("Add to Library", systemImage: "square.grid.2x2") }
+			ShareLink(item: item.url)
+			Divider()
+		} else {
+			if !item.link {
+				if item.archive {
+					Button { unpack(item) } label: { Label("Extract", systemImage: "archivebox") }
+				}
+				if item.package {
+					Button { pack(item, ipa: true) } label: { Label("Create IPA", systemImage: "app.badge") }
+				}
+				if !item.directory {
+					Button { preview = item.url } label: { Label("Quick Look", systemImage: "eye") }
+					Button { editing = item } label: { Label(item.ext == "plist" ? "Edit Property List" : "Edit as Text", systemImage: "square.and.pencil") }
+					ShareLink(item: item.url)
+				}
+				Button { pack(item, ipa: false) } label: { Label("Compress to ZIP", systemImage: "doc.zipper") }
+			}
+			Divider()
+			Button { info = item } label: { Label("Get Info", systemImage: "info.circle") }
 		}
+		fileActions(item)
 		Divider()
-		Button { info = item } label: { Label("Get Info", systemImage: "info.circle") }
+		Button(.localized("Select"), systemImage: "checkmark.circle") {
+			selection = [item.url]
+			selecting = true
+		}
+		Button(role: .destructive) { delete([item.url]) } label: { Label("Delete", systemImage: "trash") }
+	}
+
+	@ViewBuilder private func fileActions(_ item: WorkspaceItem) -> some View {
 		Button { rename(item) } label: { Label("Rename", systemImage: "pencil") }
 		Button { stage([item.url], move: false) } label: { Label("Copy", systemImage: "doc.on.doc") }
 		Button { stage([item.url], move: true) } label: { Label("Move", systemImage: "folder") }
 		Button { run("Duplicating") { try WorkspaceDisk.transfer([item.url], to: folder) } } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
-		Button(role: .destructive) { delete([item.url]) } label: { Label("Delete", systemImage: "trash") }
 	}
 
 	private func open(_ item: WorkspaceItem) {
@@ -277,6 +322,26 @@ private struct WorkspaceFolder: View {
 		}
 	}
 
+	private func importURL() {
+		let input = address
+		address = ""
+		operation = "Downloading IPA…"
+		download = Task {
+			defer {
+				operation = nil
+				download = nil
+			}
+			do {
+				let file = try await WorkspaceDisk.downloadIPA(input)
+				query = ""
+				await reload()
+				Toast.success(.localized("Imported %@ to Files", arguments: file.lastPathComponent), systemImage: "folder")
+			} catch {
+				if !Task.isCancelled { problem = error.localizedDescription }
+			}
+		}
+	}
+
 	private func addToLibrary(_ item: WorkspaceItem) {
 		operation = "Adding to Library"
 		FR.handlePackageFile(item.url) { result in
@@ -294,7 +359,7 @@ private struct WorkspaceFolder: View {
 			do {
 				let url = try await Task.detached(priority: .userInitiated) { try WorkspaceDisk.unpack(item.url) }.value
 				await reload()
-				if (path.last ?? WorkspaceDisk.root) == folder { path.append(url) }
+				if item.ext == "zip", (path.last ?? WorkspaceDisk.root) == folder { path.append(url) }
 			} catch { problem = error.localizedDescription }
 			operation = nil
 		}
