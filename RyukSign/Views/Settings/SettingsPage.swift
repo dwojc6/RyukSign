@@ -29,6 +29,7 @@ enum SettingsPage: CaseIterable {
 	case filesCompression
 	case webManager
 	case storage
+	case history
 	case logs
 	case backup
 	case reset
@@ -51,6 +52,7 @@ enum SettingsPage: CaseIterable {
 		case .filesCompression: .localized("Files & Compression")
 		case .webManager: .localized("Web Manager")
 		case .storage: .localized("Storage")
+		case .history: .localized("History")
 		case .logs: .localized("Activity Logs")
 		case .backup: .localized("Backup & Restore")
 		case .reset: .localized("Reset")
@@ -75,6 +77,7 @@ enum SettingsPage: CaseIterable {
 		case .filesCompression: "archivebox"
 		case .webManager: "externaldrive.badge.wifi"
 		case .storage: "internaldrive"
+		case .history: "clock"
 		case .logs: "text.alignleft"
 		case .backup: "clock.arrow.circlepath"
 		case .reset: "trash"
@@ -85,21 +88,22 @@ enum SettingsPage: CaseIterable {
 	var settings: [String] {
 		let keys: [String] = switch self {
 		case .about: []
-		case .appearance: ["Dynamic Icons", "Tinted Icons", "Enable Liquid Glass"]
+		case .appearance: ["Dynamic Icons", "Tinted Icons", "Menu Items", "Enable Liquid Glass"]
 		case .appIcon: []
 		case .tabBar: ["Open On Launch"]
-		case .notifications: ["Success", "Info", "Errors", "Undo", "Style", "Position", "Timer Bar", "Duration", "When Busy", "Haptics", "History"]
+		case .notifications: ["Success", "Info", "Errors", "Undo", "Style", "Position", "Countdown", "Duration", "When Busy", "Haptics", "History"]
 		case .sources: ["Store Cell Appearance", "Show All Repos by Default", "Show App Counts", "News in All Repositories", "User-Agent", "Keep Sources Offline", "Refresh"]
-		case .downloads: ["Download Display Style", "Background Downloads Initial State", "Show in Sources Tab", "Overlay Theme", "Dynamic Overlay Size"]
+		case .downloads: ["Download Display Style", "Background Downloads Initial State", "Show in Sources Tab", "Overlay Theme", "Dynamic Overlay Size", "Keep Recent Downloads"]
 		case .selfUpdates: ["All Versions", "Automatic Update Checks", "Install Method", "Signing Certificate"]
 		case .appUpdates: ["Check on Launch", "Show in Library", "Show Updates as Tab", "Update Count Badge", "Update From", "Skip Choice for One Source", "Group by App", "Show Update All", "Ignored Updates"]
 		case .certificates: ["Expiry Reminders"]
-		case .signingOptions: ["Presets", "Display Names", "Identifiers", "Library Identifiers", "Show Logs While Signing", "PPQ Protection", "Merge Entitlements", "Keychain Isolation", "Block Sandbox Escape", "Remove App Groups", "Minimum Requirement", "Signing Type", "Injection Path", "Injection Folder", "Inject into Extensions", "File Sharing", "iTunes File Sharing", "Pro Motion", "Game Mode", "iPad Fullscreen", "Fix File Picker", "Remove URL Scheme", "Remove Provisioning", "Force Localize", "Auto Sign", "Install After Signing", "Delete After Signing", "Replace Substrate with ElleKit", "Disable Liquid Glass", "Enable iPhone Duo Support"]
+		case .signingOptions: ["Presets", "Display Names", "Identifiers", "Library Identifiers", "Show Logs While Signing", "PPQ Protection", "Merge Entitlements", "Keychain Isolation", "Block Sandbox Escape", "Remove App Groups", "Scan Before Signing", "Minimum Requirement", "Signing Type", "Injection Path", "Injection Folder", "Inject into Extensions", "Replace Existing Tweaks", "File Sharing", "iTunes File Sharing", "Pro Motion", "Game Mode", "iPad Fullscreen", "Fix File Picker", "Remove URL Scheme", "Remove Provisioning", "Force Localize", "Auto Sign", "Install After Signing", "Delete After Signing", "Replace Substrate with ElleKit", "Disable Liquid Glass", "Enable iPhone Duo Support"]
 		case .tweaks: []
 		case .installation: ["Installation Type"]
 		case .filesCompression: ["Compression Level", "Compression Engine", "Show Sheet when Exporting", "Remember Last Export Location", "Import Folders"]
 		case .webManager: ["Enable Server", "Port", "Require Password", "Keep Alive"]
 		case .storage: ["Free Up Space", "Automatic Cleanup"]
+		case .history: []
 		case .logs: []
 		case .backup: ["Create Backup", "Restore from Backup"]
 		case .reset: ["Reset Work Cache", "Reset Network Cache", "Reset Sources", "Reset Signed Apps", "Reset Imported Apps", "Reset Tweaks", "Reset Certificates", "Reset Settings", "Reset All"]
@@ -126,6 +130,7 @@ enum SettingsPage: CaseIterable {
 		case .filesCompression: FilesCompressionView()
 		case .webManager: WebManagerView()
 		case .storage: StorageView()
+		case .history: InstallHistoryView()
 		case .logs: LogsHistoryView()
 		case .backup: BackupView()
 		case .reset: ResetView()

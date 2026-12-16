@@ -46,6 +46,7 @@ enum FR {
 		using options: Options,
 		icon: UIImage?,
 		certificate: CertificatePair?,
+		escapeReview: EscapeScanGate.Review = .ask,
 		completion: @escaping (Result<Signed, Error>) -> Void
 	) {
 		Task.detached {
@@ -61,7 +62,7 @@ enum FR {
 			await MainActor.run { keepAlive.start() }
 			defer { Task { @MainActor in keepAlive.stop() } }
 
-			let handler = SigningHandler(app: app, options: options)
+			let handler = SigningHandler(app: app, options: options, escapeReview: escapeReview)
 			handler.appCertificate = certificate
 			handler.appIcon = icon ?? options.appIconData.flatMap { UIImage(data: $0) }
 
@@ -83,6 +84,7 @@ enum FR {
 							iconData: handler.appIcon?.resize(512, 512).pngData()
 						).save(for: identifier)
 					}
+					InstallHistory.shared.record(signed, .signed)
 					completion(.success(signed))
 				}
 			} catch {

@@ -68,10 +68,12 @@ struct SigningView: View {
 							_identity()
 							_signBarSpace
 						}
+						.disabled(_isSigning)
 						.overlay { _signBar }
 						Form {
 							_advanced(proxy)
 						}
+						.disabled(_isSigning)
 					}
 				} else {
 					Form {
@@ -79,10 +81,10 @@ struct SigningView: View {
 						_advanced(proxy)
 						_signBarSpace
 					}
+					.disabled(_isSigning)
 					.overlay { _signBar }
 				}
 			}
-			.disabled(_isSigning)
 			.animation(.smooth, value: _isSigning)
 			.toolbar {
 				NBToolbarButton(role: .dismiss)
@@ -244,7 +246,11 @@ extension SigningView {
 			case .failure(let error):
 				// Keep the sheet open so the user can fix and retry.
 				_isSigning = false
-				Toast.error(error.localizedDescription, duration: .sticky)
+				if error is EscapeScanGate.Cancelled {
+					Toast.info(error.localizedDescription, systemImage: "checkmark.shield")
+				} else {
+					Toast.error(error.localizedDescription, duration: .sticky)
+				}
 			case .success(let signed):
 				_isSigning = false
 				Toast.success(.localized("Signed successfully"), systemImage: "checkmark.seal.fill")

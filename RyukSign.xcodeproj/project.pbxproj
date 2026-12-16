@@ -269,7 +269,13 @@
 			files = (
 			);
 			inputPaths = (
-				"$(SRCROOT)/Tweaks/SandboxEscapeBlock/SandboxEscapeBlock.m",
+				"$(SRCROOT)/Tweaks/SandboxEscapeBlock/Guard.h",
+				"$(SRCROOT)/Tweaks/SandboxEscapeBlock/Guard.m",
+				"$(SRCROOT)/Tweaks/SandboxEscapeBlock/Inodes.m",
+				"$(SRCROOT)/Tweaks/SandboxEscapeBlock/Extensions.m",
+				"$(SRCROOT)/Tweaks/SandboxEscapeBlock/Links.m",
+				"$(SRCROOT)/Tweaks/SandboxEscapeBlock/Queries.m",
+				"$(SRCROOT)/Tweaks/SandboxEscapeBlock/Services.m",
 			);
 			name = "Build SandboxEscapeBlock";
 			outputPaths = (
@@ -277,7 +283,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\nOUTPUT=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/SandboxEscapeBlock.dylib\"\nmkdir -p \"$(dirname \"${OUTPUT}\")\"\nxcrun --sdk iphoneos clang -dynamiclib -Os -target arm64-apple-ios14.0 -isysroot \"$(xcrun --sdk iphoneos --show-sdk-path)\" -Wno-deprecated-declarations -install_name @executable_path/Frameworks/SandboxEscapeBlock.dylib -o \"${OUTPUT}\" \"${SRCROOT}/Tweaks/SandboxEscapeBlock/SandboxEscapeBlock.m\"\n";
+			shellScript = "set -e\nOUTPUT=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/SandboxEscapeBlock.dylib\"\nmkdir -p \"$(dirname \"${OUTPUT}\")\"\nxcrun --sdk iphoneos clang -dynamiclib -Os -target arm64-apple-ios14.0 -isysroot \"$(xcrun --sdk iphoneos --show-sdk-path)\" -Wno-deprecated-declarations -install_name @executable_path/Frameworks/SandboxEscapeBlock.dylib -o \"${OUTPUT}\" \"${SRCROOT}\"/Tweaks/SandboxEscapeBlock/*.m\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -466,7 +472,7 @@
 					"$(PROJECT_DIR)/RyukSign/Resources/idevice",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.2;
-				MARKETING_VERSION = 4.4.0;
+				MARKETING_VERSION = 4.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = slowie.anoxclan.com;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -534,7 +540,7 @@
 					"$(PROJECT_DIR)/RyukSign/Resources/idevice",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.2;
-				MARKETING_VERSION = 4.4.0;
+				MARKETING_VERSION = 4.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = slowie.anoxclan.com;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -666,7 +672,7 @@
 					"$(PROJECT_DIR)/RyukSign/Resources/idevice",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.2;
-				MARKETING_VERSION = 4.4.0;
+				MARKETING_VERSION = 4.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = slowie.anoxclan.com;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -790,7 +796,7 @@
 					"$(PROJECT_DIR)/RyukSign/Resources/idevice",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.2;
-				MARKETING_VERSION = 4.4.0;
+				MARKETING_VERSION = 4.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = slowie.anoxclan.com;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
