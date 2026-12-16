@@ -16,7 +16,7 @@ struct InstallationView: View {
 	private let _installationMethods: [String] = [
 		.localized("Server"),
 		.localized("idevice")
-	]
+	] + (TrollStoreHandoff.available ? ["TrollStore"] : [])
 	
 	// MARK: Body
     var body: some View {
@@ -29,7 +29,11 @@ struct InstallationView: View {
 				}
 				.settingsAnchor(.localized("Installation Type"))
 			} footer: {
-				Text(.localized("Server (Recommended):\nUses a locally hosted server and itms-services:// to install applications.\n\nIDevice (advanced):\nUses a VPN and a pairing file. Writes to AFC and manually calls installd, while monitoring install progress by using a callback\nAdvantage: It is very reliable, does not need SSL certificates or a externally hosted server. Rather, works similarly to a computer."))
+				if _installationMethod == TrollStoreHandoff.method {
+					Text("Install opens TrollStore directly. Enable the URL scheme in TrollStore settings and confirm installation there. If Magnifier opens instead, return to Feather to use the share sheet.")
+				} else {
+					Text(.localized("Server (Recommended):\nUses a locally hosted server and itms-services:// to install applications.\n\nIDevice (advanced):\nUses a VPN and a pairing file. Writes to AFC and manually calls installd, while monitoring install progress by using a callback\nAdvantage: It is very reliable, does not need SSL certificates or a externally hosted server. Rather, works similarly to a computer."))
+				}
 			}
 			
 			if _installationMethod == 0 {
@@ -37,6 +41,9 @@ struct InstallationView: View {
 			} else if _installationMethod == 1 {
 				TunnelView()
 			}
+		}
+		.onAppear {
+			if !_installationMethods.indices.contains(_installationMethod) { _installationMethod = 0 }
 		}
 		.onChange(of: _installationMethod) { newValue in
 			guard newValue == 1 else { return }

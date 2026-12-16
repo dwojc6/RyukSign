@@ -11,6 +11,11 @@ import NimbleViews
 
 // MARK: - View
 struct LibraryCellView: View {
+	@AppStorage("Feather.installationMethod") private var installationMethod = 0
+	private var usesTrollStore: Bool {
+		installationMethod == TrollStoreHandoff.method && TrollStoreHandoff.available
+	}
+
 	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
 	@Environment(\.editMode) private var editMode
 
@@ -156,7 +161,7 @@ extension LibraryCellView {
 	@ViewBuilder
 	private func _actions(for app: AppInfoPresentable) -> some View {
 		if app.isSigned {
-			Button(.localized("Re-sign"), systemImage: "signature") {
+			Button(.localized(usesTrollStore ? "Modify" : "Re-sign"), systemImage: "signature") {
 				selectedSigningAppPresenting = AnyApp(base: app)
 			}
 			.tint(.indigo)
@@ -193,7 +198,7 @@ extension LibraryCellView {
 					selectedSigningAppPresenting = AnyApp(base: app)
 				} label: {
 					FRExpirationPillView(
-						title: .localized("Sign"),
+						title: .localized(usesTrollStore ? "Modify" : "Sign"),
 						revoked: false,
 						expiration: nil
 					)

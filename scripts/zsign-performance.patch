@@ -1,0 +1,203 @@
+diff --git a/src/bundle.cpp b/src/bundle.cpp
+index 1f5679f..27d6414 100644
+--- a/src/bundle.cpp
++++ b/src/bundle.cpp
+@@ -1,3 +1,8 @@
++#ifdef __APPLE__
++#include <dispatch/dispatch.h>
++#include <atomic>
++#include <vector>
++#endif
+ #include "bundle.h"
+ #include "base64.h"
+ #include "common.h"
+@@ -180,18 +185,46 @@ bool ZBundle::GenerateCodeResources(const string& strFolder, jvalue& jvCodeRes)
+ 	jvCodeRes["files"] = jvalue(jvalue::E_OBJECT);
+ 	jvCodeRes["files2"] = jvalue(jvalue::E_OBJECT);
+ 
+-	for (string strKey : setFiles) {
+-		if (m_bRemoveProvision && strKey == "embedded.mobileprovision") {
+-			string strProvFile = strFolder + "/embedded.mobileprovision";
+-			remove(strProvFile.c_str());
+-			ZLog::Print(">>> Removed embedded.mobileprovision\n");
+-			continue;
+-		}
++	if (m_bRemoveProvision && setFiles.erase("embedded.mobileprovision")) {
++		remove((strFolder + "/embedded.mobileprovision").c_str());
++		ZLog::Print(">>> Removed embedded.mobileprovision\n");
++	}
+ 
+-		string strFile = strFolder + "/" + strKey;
+-		string strSHA1Base64;
+-		string strSHA256Base64;
+-		ZSHA::SHABase64File(strFile.c_str(), strSHA1Base64, strSHA256Base64);
++#ifdef __APPLE__
++	// Workers only write to their own result slots. Keep plist assembly ordered.
++	struct Resource {
++		string key, sha1, sha256;
++	};
++	vector<Resource> resources;
++	resources.reserve(setFiles.size());
++	for (const auto& key : setFiles) resources.push_back({key, {}, {}});
++	struct Work {
++		const string& folder;
++		vector<Resource>& files;
++		atomic<size_t> next{0};
++		atomic<bool> failed{false};
++	} work{strFolder, resources};
++	dispatch_apply_f(min<size_t>(4, resources.size()), DISPATCH_APPLY_AUTO, &work,
++		[](void* context, size_t) {
++			auto& job = *static_cast<Work*>(context);
++			for (;;) {
++				size_t i = job.next.fetch_add(1);
++				if (i >= job.files.size()) break;
++				auto& file = job.files[i];
++				if (!ZSHA::SHABase64File((job.folder + "/" + file.key).c_str(), file.sha1, file.sha256))
++					job.failed = true;
++			}
++		});
++	if (work.failed) return false;
++	for (const auto& resource : resources) {
++		const auto& strKey = resource.key;
++		const auto& strSHA1Base64 = resource.sha1;
++		const auto& strSHA256Base64 = resource.sha256;
++#else
++	for (string strKey : setFiles) {
++		string strSHA1Base64, strSHA256Base64;
++		ZSHA::SHABase64File((strFolder + "/" + strKey).c_str(), strSHA1Base64, strSHA256Base64);
++#endif
+ 
+ #ifdef _WIN32
+ 		strKey = ic.A2U8(strKey);
+diff --git a/src/common/sha.cpp b/src/common/sha.cpp
+index 37e9fed..18de9cc 100644
+--- a/src/common/sha.cpp
++++ b/src/common/sha.cpp
+@@ -1,3 +1,5 @@
++#include <mutex>
++#include <unordered_map>
+ #include "sha.h"
+ #include "base64.h"
+ #include <openssl/sha.h>
+@@ -60,8 +62,26 @@ bool ZSHA::SHAFile(const char* szFile, string& strSHA1, string& strSHA256)
+ 	size_t sSize = 0;
+ 	uint8_t* pBase = (uint8_t*)ZFile::MapFile(szFile, 0, 0, &sSize, true);
+ 	// pBase may be NULL, but it's ok, because the file may be empty
+-	ZSHA::SHA1(pBase, sSize, strSHA1);
++	if (!pBase && sSize != 0) return false;
+ 	ZSHA::SHA256(pBase, sSize, strSHA256);
++	// Reuse only SHA-1 for identical content. Never cache paths, profiles or signatures.
++	if (sSize >= 16384) {
++		static std::mutex lock;
++		static std::unordered_map<string, string> digests;
++		{
++			std::lock_guard<std::mutex> guard(lock);
++			auto found = digests.find(strSHA256);
++			if (found != digests.end()) strSHA1 = found->second;
++		}
++		if (strSHA1.empty()) {
++			ZSHA::SHA1(pBase, sSize, strSHA1);
++			std::lock_guard<std::mutex> guard(lock);
++			if (digests.size() >= 8192) digests.clear();
++			digests.emplace(strSHA256, strSHA1);
++		}
++	} else {
++		ZSHA::SHA1(pBase, sSize, strSHA1);
++	}
+ 	if (NULL != pBase && sSize > 0) {
+ 		ZFile::UnmapFile(pBase, sSize);
+ 	}
+@@ -84,7 +104,7 @@ bool ZSHA::SHABase64File(const char* szFile, string& strSHA1Base64, string& strS
+ 	jbase64 b64;
+ 	string strSHA1;
+ 	string strSHA256;
+-	SHAFile(szFile, strSHA1, strSHA256);
++	if (!SHAFile(szFile, strSHA1, strSHA256)) return false;
+ 	strSHA1Base64 = b64.encode(strSHA1);
+ 	strSHA256Base64 = b64.encode(strSHA256);
+ 	return (!strSHA1Base64.empty() && !strSHA256Base64.empty());
+diff --git a/src/signing.cpp b/src/signing.cpp
+index 3cf24b0..a1fe1e5 100644
+--- a/src/signing.cpp
++++ b/src/signing.cpp
+@@ -1,3 +1,7 @@
++#ifdef __APPLE__
++#include <CommonCrypto/CommonDigest.h>
++#include <dispatch/dispatch.h>
++#endif
+ #include "common.h"
+ #include "json.h"
+ #include "mach-o.h"
+@@ -569,25 +573,41 @@ bool ZSign::SlotBuildCodeDirectory(bool bAlternate,
+ 	if (NULL != pCodeSlotsData && (uCodeSlotsDataLength == uCodeSlots * cdHeader.hashSize)) { //use exists
+ 		strOutput.append((const char*)pCodeSlotsData, uCodeSlotsDataLength);
+ 	} else {
+-		uint8_t hash[32]; // large enough for both SHA1 (20) and SHA256 (32)
+-		for (uint32_t i = 0; i < uPages; i++) {
+-			if (1 == cdHeader.hashType) {
+-				::SHA1(pCodeBase + uPageSize * i, uPageSize, hash);
+-				strOutput.append((const char*)hash, 20);
+-			} else {
+-				::SHA256(pCodeBase + uPageSize * i, uPageSize, hash);
+-				strOutput.append((const char*)hash, 32);
+-			}
+-		}
+-		if (uRemain > 0) {
+-			if (1 == cdHeader.hashType) {
+-				::SHA1(pCodeBase + uPageSize * uPages, uRemain, hash);
+-				strOutput.append((const char*)hash, 20);
+-			} else {
+-				::SHA256(pCodeBase + uPageSize * uPages, uRemain, hash);
+-				strOutput.append((const char*)hash, 32);
++		// Reserve the exact slot layout before workers write disjoint page ranges.
++		const size_t offset = strOutput.size();
++		strOutput.resize(offset + uCodeSlotsLength);
++		struct Pages {
++			const uint8_t* code;
++			uint8_t* output;
++			size_t length, pageSize, hashSize, count, workers;
++		};
++		size_t workers = 1;
++#ifdef __APPLE__
++		workers = min<size_t>(4, 1 + uCodeLength / (256 * 1024));
++#endif
++		Pages pages{pCodeBase, reinterpret_cast<uint8_t*>(strOutput.data()) + offset,
++			uCodeLength, uPageSize, cdHeader.hashSize, uCodeSlots, workers};
++		auto hashRange = [](void* context, size_t worker) {
++			const auto& source = *static_cast<const Pages*>(context);
++			const size_t end = source.count * (worker + 1) / source.workers;
++			for (size_t i = source.count * worker / source.workers; i < end; ++i) {
++				const size_t pos = i * source.pageSize;
++				const auto length = static_cast<uint32_t>(min(source.pageSize, source.length - pos));
++				auto* digest = source.output + i * source.hashSize;
++#ifdef __APPLE__
++				if (source.hashSize == 20) CC_SHA1(source.code + pos, length, digest);
++				else CC_SHA256(source.code + pos, length, digest);
++#else
++				if (source.hashSize == 20) ::SHA1(source.code + pos, length, digest);
++				else ::SHA256(source.code + pos, length, digest);
++#endif
+ 			}
+-		}
++		};
++#ifdef __APPLE__
++		if (workers > 1) dispatch_apply_f(workers, DISPATCH_APPLY_AUTO, &pages, hashRange);
++		else
++#endif
++			hashRange(&pages, 0);
+ 	}
+ 
+ 	return true;
+diff --git a/swift/zsign.mm b/swift/zsign.mm
+index 513ef2a..c57d515 100644
+--- a/swift/zsign.mm
++++ b/swift/zsign.mm
+@@ -219,7 +219,7 @@ int zsign(
+ 		return -1;
+ 	}
+ 	
+-	bool bEnableCache = true;
++	bool bEnableCache = false; // Unique staging paths cannot reuse the folder cache.
+ 	string strFolder = strPath;
+ 	
+ 	atimer.Reset();

@@ -16,6 +16,7 @@ struct BatchItem: Identifiable {
 		case signed
 		case alreadySigned
 		case installed
+		case shared
 		case failed(String)
 		case skipped
 		case held
@@ -98,7 +99,7 @@ final class BatchJobRunner: ObservableObject {
 	var succeeded: Int {
 		items.filter { item in
 			switch item.state {
-			case .installed: true
+			case .installed, .shared: true
 			case .signed, .alreadySigned: !mode.installs
 			default: false
 			}
@@ -189,7 +190,7 @@ final class BatchJobRunner: ObservableObject {
 		items[index].state = .working
 
 		let result = await withCheckedContinuation { (continuation: CheckedContinuation<Result<Signed, Error>, Never>) in
-			FR.signPackageFile(app, using: options, icon: _icons[items[index].id], certificate: _certificate, escapeReview: .hold) { result in
+			FR.signPackageFile(app, using: options, icon: _icons[items[index].id], certificate: options.signingOption == .onlyModify ? nil : _certificate, escapeReview: .hold) { result in
 				continuation.resume(returning: result)
 			}
 		}
@@ -290,6 +291,8 @@ final class BatchJobRunner: ObservableObject {
 			items[index].state = .skipped
 		} else {
 			switch outcome {
+			case .success(.shared):
+				items[index].state = .shared
 			case .success:
 				items[index].state = .installed
 				InstallCleanup.stage(items[index].installable)

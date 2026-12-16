@@ -14,6 +14,7 @@ import IDeviceSwift
 final class AppInstaller: ObservableObject {
 	enum Outcome {
 		case installed
+		case shared
 		case cancelled
 		case exported(URL?)
 	}
@@ -25,13 +26,19 @@ final class AppInstaller: ObservableObject {
 	@Published private(set) var isAwaitingVPN = false
 
 	private let _isSharing: Bool
-	private let _installationMethod = UserDefaults.standard.integer(forKey: "Feather.installationMethod")
+	@Published var shareDocument: URL?
+	private let _installationMethod: Int = {
+		let method = UserDefaults.standard.integer(forKey: "Feather.installationMethod")
+		if method == TrollStoreHandoff.method && !TrollStoreHandoff.available { return 0 }
+		return method == 1 || method == TrollStoreHandoff.method ? method : 0
+	}()
 	private let _serverMethod = UserDefaults.standard.integer(forKey: "Feather.serverMethod")
 	private let _useShareSheet = UserDefaults.standard.bool(forKey: "Feather.useShareSheetForArchiving")
 
 	private var _server: ServerInstaller?
 	private var _archive: ArchiveHandler?
 	private var _packageTask: Task<(package: URL, exported: URL?), Error>?
+	private var _handoffTask: Task<Bool, Never>?
 	private var _preflight: Task<Error?, Never>?
 	private var _progressTask: Task<Void, Never>?
 	private var _statusObserver: AnyCancellable?
@@ -93,6 +100,9 @@ final class AppInstaller: ObservableObject {
 	}
 
 	private func _release() {
+		_handoffTask?.cancel()
+		_handoffTask = nil
+		shareDocument = nil
 		_preflight?.cancel()
 		_preflight = nil
 		_packageTask?.cancel()
@@ -135,6 +145,17 @@ final class AppInstaller: ObservableObject {
 			}
 
 			switch _installationMethod {
+			case TrollStoreHandoff.method:
+				let task = Task { await self._openTrollStore(packageUrl) }
+				_handoffTask = task
+				let sent = await task.value
+				_handoffTask = nil
+				guard !_hasFinished else { return }
+				if sent {
+					_finish(.success(.shared))
+				} else {
+					shareDocument = try TrollStoreHandoff.prepare(packageUrl)
+				}
 			case 1:
 				try await _awaitLoopbackVPN()
 				try await InstallationProxy(viewModel: viewModel)
@@ -145,6 +166,57 @@ final class AppInstaller: ObservableObject {
 		} catch {
 			_progressTask?.cancel()
 			_finish(.failure(error))
+		}
+	}
+
+	// URL acceptance alone is inconclusive because Magnifier can also handle the scheme.
+	private func _openTrollStore(_ package: URL) async -> Bool {
+		do {
+			// A batch can finish packaging its next item while TrollStore is foregrounded.
+			while UIApplication.shared.applicationState != .active {
+				try await Task.sleep(nanoseconds: 250_000_000)
+			}
+			try Task.checkCancellation()
+			let server = try await TrollStorePackageServer(package: package)
+			let sent = await _sendToTrollStore(server)
+			await server.stop()
+			return sent
+		} catch {
+			FileLogger.error("TrollStore handoff failed: \(error.localizedDescription)", category: "install")
+			return false
+		}
+	}
+
+	private func _sendToTrollStore(_ server: TrollStorePackageServer) async -> Bool {
+		guard !Task.isCancelled else { return false }
+		let opened = await UIApplication.shared.open(server.installURL)
+		guard opened, !Task.isCancelled else { return false }
+
+		// Time out the initial request separately from the actual transfer.
+		var timeout = server.timeout(after: 12)
+		defer { timeout.cancel() }
+		var iterator = server.events.makeAsyncIterator()
+		while !Task.isCancelled {
+			let event = await iterator.next()
+			switch event {
+			case .started:
+				timeout.cancel()
+				timeout = server.timeout(after: 600)
+				viewModel.status = .sendingPayload
+			case .sent: return true
+			case .failed, nil: return false
+			}
+		}
+		return false
+	}
+
+	// Sharing cannot establish that another app installed the package.
+	func finishSharing(_ shared: Bool, error: Error?) {
+		guard !_hasFinished else { return }
+		if let error {
+			_finish(.failure(error))
+		} else {
+			_finish(.success(shared ? .shared : .cancelled))
 		}
 	}
 

@@ -52,7 +52,8 @@ struct SigningView: View {
 	
 	init(app: AppInfoPresentable) {
 		self.app = app
-		let options = OptionsManager.shared.options.resolved(for: app)
+		var options = OptionsManager.shared.options.resolved(for: app)
+		if TrollStoreHandoff.selected { options.signingOption = .onlyModify }
 		__temporaryOptions = State(initialValue: options)
 		_appIcon = State(initialValue: options.appIconData.flatMap { UIImage(data: $0) })
 		__temporaryCertificate = State(initialValue: UserDefaults.standard.string(forKey: Storage.selectedCertificateKey) ?? "")
@@ -103,6 +104,7 @@ struct SigningView: View {
 					// Reset drops PPQ protection and every override, back to the app's own identity.
 					_temporaryOptions = OptionsManager.shared.options
 					_temporaryOptions.resetPerApp(for: app)
+					if TrollStoreHandoff.selected { _temporaryOptions.signingOption = .onlyModify }
 					appIcon = nil
 				}
 				ToolbarItem(placement: .topBarTrailing) {
@@ -135,7 +137,17 @@ extension SigningView {
 			appIcon: $appIcon,
 			identifierSuggestion: _provisioningIdentifier()
 		)
-		_cert()
+		if TrollStoreHandoff.selected && _temporaryOptions.signingOption == .onlyModify {
+			Section {
+				Label("Modify without a certificate", systemImage: "square.and.pencil")
+			} footer: {
+				Text(_temporaryOptions.post_installAppAfterSigned
+					? "Feather will open TrollStore to finish installing."
+					: "Tap Install in Library to open the modified app in TrollStore.")
+			}
+		} else {
+			_cert()
+		}
 	}
 
 	private func _advanced(_ proxy: ScrollViewProxy) -> some View {
@@ -168,7 +180,7 @@ extension SigningView {
 							_start()
 						}
 					} label: {
-						NBSheetButton(title: .localized(_isSigning ? "Show Logs" : "Start Signing"), style: .prominent)
+						NBSheetButton(title: .localized(_isSigning ? "Show Logs" : (_temporaryOptions.signingOption == .onlyModify ? "Modify" : "Start Signing")), style: .prominent)
 							.overlay(alignment: .trailing) {
 								if _isSigning {
 									ProgressView()
@@ -240,7 +252,7 @@ extension SigningView {
 			app,
 			using: _temporaryOptions,
 			icon: appIcon,
-			certificate: _selectedCert()
+			certificate: _temporaryOptions.signingOption == .onlyModify ? nil : _selectedCert()
 		) { result in
 			switch result {
 			case .failure(let error):
@@ -253,7 +265,7 @@ extension SigningView {
 				}
 			case .success(let signed):
 				_isSigning = false
-				Toast.success(.localized("Signed successfully"), systemImage: "checkmark.seal.fill")
+				Toast.success(.localized(_temporaryOptions.signingOption == .onlyModify ? "Modified successfully" : "Signed successfully"), systemImage: "checkmark.seal.fill")
 
 				let finish = {
 					if

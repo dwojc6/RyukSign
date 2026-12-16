@@ -37,6 +37,12 @@ struct BatchSignView: View {
 		self.mode = mode
 		__selectedCertificate = State(initialValue: UserDefaults.standard.string(forKey: Storage.selectedCertificateKey) ?? "")
 
+		if mode == .signAndInstall && TrollStoreHandoff.selected {
+			var options = Options.batchBase
+			options.signingOption = .onlyModify
+			__options = State(initialValue: options)
+		}
+
 		if mode == .install {
 			__runner = State(initialValue: BatchJobRunner(
 				apps: apps,

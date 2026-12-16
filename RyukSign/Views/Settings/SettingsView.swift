@@ -258,6 +258,8 @@ extension SettingsView {
             let pairingStatus = pairingExists ? "`Present`" : "`Not Present`"
             configurationSection += "- Install method: `idevice`\n"
             configurationSection += "  - Pairing file: \(pairingStatus)\n"
+        case TrollStoreHandoff.method:
+            configurationSection += "- Install method: `TrollStore`\n"
         default:
             configurationSection += "- Install method: `Unknown`\n"
         }

@@ -83,7 +83,7 @@ final class InstallQueue: ObservableObject {
 
 	private func _handle(_ result: Result<AppInstaller.Outcome, Error>) {
 		switch result {
-		case .success(.cancelled):
+		case .success(.cancelled), .success(.shared):
 			_abandon()
 		case .success(.exported(let package)):
 			_abandon()

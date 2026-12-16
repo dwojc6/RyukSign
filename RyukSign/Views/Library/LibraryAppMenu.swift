@@ -8,6 +8,11 @@
 import SwiftUI
 
 struct LibraryAppMenu: View {
+	@AppStorage("Feather.installationMethod") private var installationMethod = 0
+	private var usesTrollStore: Bool {
+		installationMethod == TrollStoreHandoff.method && TrollStoreHandoff.available
+	}
+
 	@ObservedObject private var skippedUpdates = SkippedUpdatesManager.shared
 	@ObservedObject private var _updateChecker = AppUpdateChecker.shared
 	@AppStorage(MenuAction.hiddenKey) private var _hiddenActions = ""
@@ -102,7 +107,7 @@ struct LibraryAppMenu: View {
 			Button(.localized("Install"), systemImage: "square.and.arrow.down") {
 				InstallQueue.shared.enqueue(app)
 			}
-			Button(.localized("Re-sign"), systemImage: "signature") {
+			Button(.localized(usesTrollStore ? "Modify" : "Re-sign"), systemImage: "signature") {
 				Presentation.afterDismiss { selectedSigningAppPresenting = AnyApp(base: app) }
 			}
 			if _shows(.exportApp) {
@@ -114,7 +119,7 @@ struct LibraryAppMenu: View {
 			Button(.localized("Install"), systemImage: "square.and.arrow.down") {
 				InstallQueue.shared.enqueue(app)
 			}
-			Button(.localized("Sign"), systemImage: "signature") {
+			Button(.localized(usesTrollStore ? "Modify" : "Sign"), systemImage: "signature") {
 				Presentation.afterDismiss { selectedSigningAppPresenting = AnyApp(base: app) }
 			}
 		}

@@ -1,6 +1,98 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@\n%@\nModified %@\n%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@\n%2$@\nModified %3$@\n%4$@"
+          }
+        }
+      }
+    },
+    "%@ Here (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ Here (%2$lld)"
+          }
+        }
+      }
+    },
+    "Actions for %@" : {
+
+    },
+    "Compress to ZIP" : {
+
+    },
+    "Create IPA" : {
+
+    },
+    "Discard Changes" : {
+
+    },
+    "Discard changes?" : {
+
+    },
+    "Duplicate" : {
+
+    },
+    "Edit as Text" : {
+
+    },
+    "Edit Entries" : {
+
+    },
+    "Edit Property List" : {
+
+    },
+    "Editor" : {
+
+    },
+    "Extract" : {
+
+    },
+    "Feather will open TrollStore to finish installing." : {
+
+    },
+    "File Details" : {
+
+    },
+    "Import Files" : {
+
+    },
+    "Import Files or Folders" : {
+
+    },
+    "Import files, ZIPs or IPAs, or create a folder using the plus button." : {
+
+    },
+    "Install opens TrollStore directly. Enable the URL scheme in TrollStore settings and confirm installation there. If Magnifier opens instead, return to Feather to use the share sheet." : {
+
+    },
+    "Modify without a certificate" : {
+
+    },
+    "New Text File" : {
+
+    },
+    "No matching files" : {
+
+    },
+    "Open in Quick Look" : {
+
+    },
+    "Quick Look" : {
+
+    },
+    "Symbolic link" : {
+
+    },
+    "Tap Install in Library to open the modified app in TrollStore." : {
+
+    },
     "%@ app extension." : {
       "localizations" : {
         "ar" : {
@@ -12017,6 +12109,7 @@
       }
     },
     "A previous Feather premium activation was found on this device. Would you like to restore your premium repositories?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -14412,6 +14505,7 @@
       }
     },
     "Already included in your premium repositories." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -30130,6 +30224,7 @@
       }
     },
     "Enter your Feather API key to unlock premium repositories." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -35059,6 +35154,7 @@
       }
     },
     "Get a Key" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -50190,6 +50286,7 @@
       }
     },
     "No Thanks" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -55276,6 +55373,7 @@
       }
     },
     "Premium Access" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -55358,6 +55456,7 @@
       }
     },
     "Premium activated" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -55529,6 +55628,7 @@
       }
     },
     "Premium Found" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -55700,6 +55800,7 @@
       }
     },
     "Premium Feather" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -57612,6 +57713,7 @@
       }
     },
     "Redeem API key for premium repos" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -57694,6 +57796,7 @@
       }
     },
     "Redeem Key" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -60849,6 +60952,7 @@
       }
     },
     "Reset Premium?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -63003,6 +63107,7 @@
       }
     },
     "RYK-XXXX-XXXX-XXXX" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -64531,7 +64636,6 @@
       }
     },
     "Search" : {
-      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -75590,6 +75694,7 @@
       }
     },
     "This action cannot be undone." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -77054,6 +77159,7 @@
       }
     },
     "This will remove all Feather premium repositories and clear your activation. You will need a new key to reactivate." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -115376,7 +115482,7 @@
         }
       }
     },
-    "Matched by contents, so a fake with the same name is still scanned. RyukSign's guard and ElleKit are always allowed. Hold a binary in a scan to add it." : {
+    "Matched by contents, so a fake with the same name is still scanned. Feather's guard and ElleKit are always allowed. Hold a binary in a scan to add it." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -115400,7 +115506,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Matched by contents, so a fake with the same name is still scanned. RyukSign's guard and ElleKit are always allowed. Hold a binary in a scan to add it."
+            "value" : "Matched by contents, so a fake with the same name is still scanned. Feather's guard and ElleKit are always allowed. Hold a binary in a scan to add it."
           }
         },
         "es" : {
@@ -115554,7 +115660,7 @@
         }
       }
     },
-    "Named like RyukSign's guard but not this version. Re-sign to replace it." : {
+    "Named like Feather's guard but not this version. Re-sign to replace it." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -115578,7 +115684,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Named like RyukSign's guard but not this version. Re-sign to replace it."
+            "value" : "Named like Feather's guard but not this version. Re-sign to replace it."
           }
         },
         "es" : {

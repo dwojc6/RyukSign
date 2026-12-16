@@ -75,7 +75,7 @@ enum FR {
 					throw SigningFileHandlerError.appNotFound
 				}
 
-				log.success(.localized("Signed successfully"))
+				log.success(.localized(options.signingOption == .onlyModify ? "Modified successfully" : "Signed successfully"))
 				await MainActor.run {
 					if let identifier = app.originalIdentifier ?? app.identifier, !identifier.isEmpty {
 						AppCustomization(

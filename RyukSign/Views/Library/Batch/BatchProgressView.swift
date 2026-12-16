@@ -50,6 +50,11 @@ struct BatchProgressView: View {
 				}
 			}
 		}
+		.background {
+			if let installer = runner.currentInstaller {
+				Color.clear.installFallbackSheet(installer)
+			}
+		}
 		.task { await runner.run() }
 		.sheet(item: $_reviewing) { item in
 			if let report = item.escapeReport {
@@ -221,6 +226,7 @@ struct BatchProgressView: View {
 		case .working: runner.phase == .signing ? .localized("Signing") : .localized("Installing")
 		case .signed: .localized("Signed")
 		case .alreadySigned: .localized("Already Signed")
+		case .shared: .localized("Shared")
 		case .installed: .localized("Installed")
 		case .failed(let message): message
 		case .skipped: .localized("Skipped")
@@ -242,6 +248,8 @@ struct BatchProgressView: View {
 		case .alreadySigned:
 			Image(systemName: "checkmark.seal.fill")
 				.foregroundStyle(.secondary)
+		case .shared:
+			Image(systemName: "square.and.arrow.up").foregroundStyle(Color.accentColor)
 		case .installed:
 			Image(systemName: "checkmark.circle.fill")
 				.foregroundStyle(.green)
@@ -285,6 +293,5 @@ private struct BatchInstallStatusView: View {
 				.lineLimit(1)
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)
-		.installFallbackSheet(installer)
 	}
 }
